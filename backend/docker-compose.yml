@@ -1,0 +1,34 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - guardaela_data:/data
+    environment:
+      DATABASE_URL: sqlite:////data/guardaela.db
+      MEDIA_ROOT: /data/media
+      JWT_SECRET: ${JWT_SECRET}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      ENABLE_INPROC_SWEEPER: "false"
+    restart: unless-stopped
+
+  sweeper:
+    build: .
+    volumes:
+      - guardaela_data:/data
+    environment:
+      DATABASE_URL: sqlite:////data/guardaela.db
+      JWT_SECRET: ${JWT_SECRET}
+      SWEEP_INTERVAL_SECONDS: ${SWEEP_INTERVAL_SECONDS:-30}
+    command: ["python", "worker_sweep.py", "--loop"]
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  guardaela_data:
