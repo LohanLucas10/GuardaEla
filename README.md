@@ -1,228 +1,69 @@
 # GuardaEla
 
-Ferramenta digital gratuita de segurança para mulheres em situações de risco
-durante deslocamentos. GuardaEla não substitui as autoridades competentes —
-é um recurso complementar que reduz o tempo entre o "algo está errado" e o
-"alguém sabe onde eu estou".
+Um pedido de ajuda escondido dentro de um pedido de comida.
 
-> Em risco imediato, ligue **190** (Polícia) ou **180** (Central da Mulher).
-> Este app é um recurso complementar.
+Quem abre o app vê uma loja de doces ou um restaurante. Ela segura "Fazer pedido" por dois segundos e até cinco pessoas de confiança recebem um aviso com um mapa ao vivo de onde ela está.
 
-> **Em reforma.** O backend está completo e testado. O app do celular ainda não
-> abre a partir deste repositório, porque parte das telas e dos serviços está
-> sendo refeita. Não use para se proteger de verdade por enquanto.
+<img src="docs/telas.webp" width="100%" alt="Quatro telas: a loja de doces, o pedido em andamento com mapa, o teclado do código de entrega e a página que o contato vê quando ela usa o PIN de coação.">
 
----
+> **Em teste.** O projeto ainda não tem hospedagem definitiva nem passou por uso de verdade, então não conte com ele para se proteger. Em risco imediato ligue **190**, e para orientação ligue **180**.
 
-## Visão do produto
+> **In English:** a personal safety app disguised as a food delivery app. Holding the "place order" button alerts up to five trusted contacts with a live map. It has a duress PIN that fakes the end of the alert, real street routing to notice when she is being taken somewhere else, and an offline queue. FastAPI, SQLAlchemy and React Native (Expo), with tests on SQLite and PostgreSQL.
 
-Uma usuária com o celular na mão, possivelmente andando rápido e olhando em
-volta, precisa de:
+## O que cada frase quer dizer
 
-1. **Um toque que funciona no primeiro impulso.** Botão grande, toque longo
-   de 2s (evita acidente), sem modais no fluxo crítico.
-2. **Contatos avisados imediatamente.** Até 5 pessoas de confiança recebem
-   e-mail do GuardaEla com link de rastreamento em tempo real.
-3. **Checkpoints de segurança.** A cada 5, 10 ou 15 minutos, a usuária
-   confirma que está bem. Se não confirmar, o sistema escalona automaticamente.
-4. **Registro de evidências.** Um diário estruturado — o quê, quando, onde,
-   como — com opção de áudio gravado localmente.
-5. **Detecção de padrões anômalos.** Parada prolongada no mesmo ponto ou
-   desvio significativo de rota dispara alerta secundário aos contatos.
+O disfarce só serve se ela souber ler a tela, então cada texto da loja tem um sentido certo.
 
----
+| Na tela | De verdade |
+|---|---|
+| A cozinha recebeu seu pedido | Os contatos foram avisados |
+| A cozinha ainda não recebeu | Sem internet, o aviso não saiu e está tentando de novo |
+| Está tudo certo com o seu pedido? | Confirme que está bem até a hora marcada |
+| Recebi meu pedido | Encerrar, com o PIN |
+| Falar com a loja | Abre o telefone com o 190 |
+| Cupom de desconto, no Perfil | O PIN normal abre a parte escondida |
 
-## Arquitetura
+## O PIN de coação
 
-```
-guardaela/
-├── backend/                 FastAPI + SQLAlchemy + SQLite
-│   ├── main.py              entrada da API + worker de checkpoint
-│   ├── database.py
-│   ├── models.py
-│   ├── schemas.py           Pydantic v2
-│   ├── security.py          JWT + bcrypt + dependência de usuária
-│   ├── config.py
-│   ├── routers/             auth, contacts, emergency, location, alerts, evidence
-│   └── services/            notify (SMTP), escalation (checkpoints), location_analysis (Haversine)
-│
-└── mobile/                  React Native + Expo SDK 50 + TypeScript estrito
-    ├── app/                 expo-router
-    │   ├── _layout.tsx
-    │   ├── (tabs)/          index, contacts, evidence, history, settings
-    │   ├── emergency/       active, checkpoints
-    │   └── auth/            login, register
-    ├── components/          EmergencyButton, LocationShare, CheckpointTimer, Notice
-    ├── hooks/               useAuth, useEmergency, useLocation
-    ├── services/            api, storage
-    └── theme.ts
-```
+São dois PINs. O normal encerra. O de coação mostra exatamente a mesma tela, mas os contatos recebem "ela foi obrigada a encerrar, não ligue para ela, ligue 190" e continuam vendo o mapa. A conferência acontece no aparelho, então os dois respondem no mesmo tempo, com ou sem internet.
 
-Decisões centrais:
-- **SQLite no MVP**, modelado com cuidado para migrar para Postgres sem
-  reescrita: tipos nativos SQL, índices explícitos, `ondelete` definido.
-- **Worker de checkpoint in-process** (asyncio) para simplificar o MVP. Em
-  produção, trocar para um agendador externo (RQ, Celery, APScheduler ou
-  um cron do provedor de hosting).
-- **SMTP sem dependência externa.** Quando `SMTP_HOST` está vazio, os alertas
-  são logados em vez de enviados — simplifica o desenvolvimento sem
-  mock data espalhado no código.
-- **Expo Router file-based**, TypeScript estrito com `exactOptionalPropertyTypes`.
+## Como o desvio de rota decide
 
----
+Sair do caminho não basta, porque gente corta caminho, o GPS pula e o motorista pega outra rua. O alerta só sai quando ela passa 45 segundos fora da rota e, mesmo recalculando o caminho dali, ficou mais de 400 metros mais longe do destino do que já esteve. Está em [`route_watch.py`](backend/services/route_watch.py), e se for ler um arquivo só, vai nesse.
 
-## Endpoints da API
+## Rodar o servidor
 
-Todos protegidos por JWT, exceto `/auth/*`, `/location/track/{token}`,
-`/`, `/health`.
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| POST | `/auth/register` | Cria conta e retorna token |
-| POST | `/auth/login` | Login via form (OAuth2 password flow) |
-| GET/POST/PUT/DELETE | `/contacts` | CRUD de contatos de confiança (máx 5) |
-| POST | `/emergency/start` | Inicia emergência, dispara alertas, agenda 1º checkpoint |
-| GET  | `/emergency/active` | Retorna emergência ativa, se houver |
-| POST | `/emergency/end` | Encerra com PIN, apaga `LocationPoint`s |
-| POST | `/emergency/checkpoint/confirm` | Confirma o próximo checkpoint |
-| GET  | `/emergency/history` | Histórico de emergências (só metadados) |
-| POST | `/location/update` | Envia ponto GPS para emergência ativa |
-| GET  | `/location/track/{token}` | **Público.** Última localização conhecida |
-| POST | `/alerts/resend` | Reenvia alerta inicial aos contatos |
-| GET/POST/DELETE | `/evidence` | Registro de evidências da usuária |
-
-Swagger interativo: `http://localhost:8000/docs`.
-
----
-
-## Requisitos
-
-- Python 3.11+
-- Node.js 18+ (recomendado 20)
-- Expo CLI: `npm install -g expo-cli` (opcional — `npx expo` funciona)
-- Um celular com o app **Expo Go** instalado para testar no dispositivo,
-  ou Android Studio / Xcode para emulador.
-
----
-
-## Instalação
-
-### 1. Backend
+Precisa de Python 3.11 ou mais novo.
 
 ```bash
 cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-source .venv/bin/activate
-pip install -r requirements.txt
+python -m venv .venv && source .venv/bin/activate   # no Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
 cp ../.env.example .env
+uvicorn main:app --reload --no-access-log
+python -m pytest
 ```
 
-Ajuste `backend/.env`:
-- `JWT_SECRET` — valor longo e aleatório
-- `PUBLIC_BASE_URL` — URL onde o backend é acessível publicamente (necessário
-  para que o link de rastreamento chegue aos contatos abrindo nesse host)
-- `SMTP_*` — opcional em desenvolvimento. Quando vazios, os e-mails são
-  logados. Para usar SendGrid, defina `SMTP_HOST=smtp.sendgrid.net`,
-  `SMTP_PORT=587`, `SMTP_USER=apikey`, `SMTP_PASSWORD=<sua-chave>`.
+Os avisos automáticos e gratuitos saem por um robô do Telegram. Fale com o [@BotFather](https://t.me/BotFather), mande `/newbot` e preencha `TELEGRAM_BOT_TOKEN` e `TELEGRAM_BOT_USERNAME` no `.env`. Cada contato abre o convite uma vez, porque robô não pode puxar conversa. O e-mail entra como reserva, com as variáveis `SMTP_`.
 
-Rodar:
+Quem usou uma versão anterior precisa apagar o `guardaela.db`, porque as tabelas mudaram e ainda não há migração.
 
-```bash
-uvicorn main:app --reload
-```
-
-### 2. Mobile
+## Rodar o app
 
 ```bash
 cd mobile
 npm install
+npx expo start --web    # a demonstração funciona sem servidor
 ```
 
-Edite `mobile/app.json` → `expo.extra.apiBaseUrl` para apontar para o seu
-backend. Para testar no dispositivo físico com Expo Go, use o IP da sua
-máquina na rede local (ex.: `http://192.168.0.10:8000`), pois `localhost`
-dentro do celular aponta para o próprio celular.
+O instalador Android sai pronto da aba **Actions**, em duas versões, uma com nome e ícone de doceria e outra de cantina. A localização com a tela bloqueada só funciona no app instalado, não no Expo Go.
 
-Rodar:
+## O que vai para fora
 
-```bash
-npm start
-# Pressione i para iOS, a para Android, ou escaneie o QR Code com o Expo Go
-```
+Ao encerrar com o PIN normal, o servidor apaga o trajeto, a rota e o destino. Durante o pedido, as coordenadas de saída e destino vão sem nome para o serviço de rotas do FOSSGIS, o texto da busca vai para o Photon ou, na falta dele, para o Nominatim, e o mapa vem do OpenFreeMap. São serviços gratuitos e comunitários, com limite de uso: o [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) pede no máximo uma busca por segundo e não permite completar enquanto digita, e o app respeita isso. Com muita gente usando, é preciso hospedar os seus.
 
----
+## O que ainda falta
 
-## Fluxo end-to-end
+Hospedagem que não durma, porque é o servidor que percebe quando ela para de responder. Migração de banco. Mensagem automática no WhatsApp, que é paga. iPhone, que precisa de conta de desenvolvedor da Apple. E um disfarce resiste a uma olhada, não a alguém que examine o aparelho a fundo.
 
-1. **Cadastro**: app mobile → `POST /auth/register` → token JWT.
-2. **Contatos**: cadastrar pelo menos 1 contato de confiança.
-3. **Emergência**: usuária pressiona o botão por 2s, define PIN de
-   encerramento e intervalo de checkpoint.
-4. **Alerta inicial**: `/emergency/start` cria o evento, agenda o primeiro
-   checkpoint e dispara e-mails aos contatos com link público de rastreamento.
-5. **Localização**: a cada 15s o app envia `/location/update`. O backend roda
-   detecção de parada prolongada e desvio de rota.
-6. **Checkpoints**: usuária confirma dentro do intervalo. Um worker interno
-   varre checkpoints vencidos a cada 30s. Falha → alerta aos contatos.
-7. **Escalonamento**: 3 checkpoints perdidos → status `escalated`, alerta
-   urgente aos contatos.
-8. **Encerramento**: com PIN. Os `LocationPoint`s são apagados, evento
-   mantido como metadado no histórico.
-
----
-
-## Limitações do MVP
-
-- SMS, WhatsApp e push via FCM **não estão implementados** — apenas e-mail.
-  Em produção, o serviço `notify` deve ganhar provedores adicionais com
-  fallback.
-- Áudio de evidências é salvo **localmente no dispositivo**. Apenas metadados
-  vão ao servidor. Upload seguro (criptografado em repouso, escopo por
-  usuária) é próximo passo.
-- Worker de checkpoint roda no processo do FastAPI. Falhas no processo
-  atrasam detecções. Em produção, mover para agendador externo.
-- Sem recuperação de senha por e-mail ainda.
-- Sem autenticação multi-fator.
-- Sem modo offline para emergência. O app precisa de conectividade.
-
----
-
-## Limites éticos — escolhas conscientes do projeto
-
-1. **Sem modo dissuasão simulando autoridades.** Nenhum áudio que imite
-   polícia, SAMU ou Bombeiros.
-2. **Alertas sempre identificados como GuardaEla.** Nunca simulam uma
-   mensagem pessoal da usuária — isso preserva a credibilidade do aviso e a
-   integridade da relação com os contatos.
-3. **Avisos legais em toda tela relevante**: "Em risco imediato, ligue 190
-   ou 180. Este app é um recurso complementar."
-4. **Privacidade de localização**: coordenadas GPS são apagadas ao encerrar
-   a emergência. Só metadados permanecem no histórico.
-5. **Nenhuma promessa de proteção garantida.** A linguagem do app reflete o
-   que ele realmente faz: alertar, registrar, rastrear — não proteger.
-
----
-
-## Próximos passos
-
-- Canais adicionais: SMS via Twilio, WhatsApp via Cloud API, push via FCM/APNS.
-- Upload de áudio criptografado para evidências.
-- Migração para Postgres + Alembic + deploy em Render/Fly.io.
-- Worker de checkpoint externo (Celery ou cron gerenciado).
-- Recuperação de conta via e-mail.
-- Tela pública de rastreamento com mapa (HTML servido pelo backend).
-- Hardening de rate limit em `/auth/*` e `/location/update`.
-- Testes de integração para fluxo completo da emergência.
-- Modo baixo consumo de bateria para deslocamentos longos.
-
----
-
-## Aviso de responsabilidade
-
-GuardaEla é um projeto em desenvolvimento oferecido como ferramenta
-complementar de segurança. O uso é por conta e risco da usuária. Os
-mantenedores não se responsabilizam por falhas de rede, de dispositivo ou
-de terceiros que impeçam o funcionamento do sistema. **Em qualquer situação
-de risco imediato, o primeiro recurso deve sempre ser o contato com
-autoridades públicas pelos canais oficiais (190, 180, 193).**
+Mapa © colaboradores do OpenStreetMap, OpenMapTiles e OpenFreeMap. MapLibre GL JS, licença BSD.
