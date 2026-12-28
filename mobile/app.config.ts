@@ -28,7 +28,12 @@ const config: ExpoConfig = {
     adaptiveIcon: { foregroundImage: `./assets/icones/${cara.icone}-frente.png`, backgroundColor: cara.cor },
     allowBackup: false,
     permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'POST_NOTIFICATIONS'],
-    blockedPermissions: ['android.permission.ACCESS_BACKGROUND_LOCATION'],
+    blockedPermissions: [
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
   },
   web: { bundler: 'metro', output: 'single', favicon: `./assets/icones/${cara.icone}.png` },
   plugins: [
@@ -38,7 +43,7 @@ const config: ExpoConfig = {
     ...(process.env.TESTE_LOCAL ? ([['expo-build-properties', { android: { usesCleartextTraffic: true } }]] as [string, object][]) : []),
     'expo-image',
     'expo-status-bar',
-    ['expo-notifications', { color: cara.cor }],
+    ['expo-notifications', { icon: './assets/icones/aviso.png', color: cara.cor }],
     [
       'expo-location',
       {
