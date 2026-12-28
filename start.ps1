@@ -1,4 +1,4 @@
-$root = "C:\Users\lotin\OneDrive\Projetos de Código\GuardaEla"
+$root = $PSScriptRoot
 
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\backend'; python -m uvicorn main:app --host 127.0.0.1 --port 8000"
 

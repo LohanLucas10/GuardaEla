@@ -8,6 +8,10 @@ durante deslocamentos. GuardaEla não substitui as autoridades competentes —
 > Em risco imediato, ligue **190** (Polícia) ou **180** (Central da Mulher).
 > Este app é um recurso complementar.
 
+> **Em reforma.** O backend está completo e testado. O app do celular ainda não
+> abre a partir deste repositório, porque parte das telas e dos serviços está
+> sendo refeita. Não use para se proteger de verdade por enquanto.
+
 ---
 
 ## Visão do produto

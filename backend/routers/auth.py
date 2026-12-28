@@ -15,7 +15,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 def register(request: Request, payload: UserRegister, db: DbSession) -> TokenOut:
-    existing = db.execute(select(User).where(User.email == payload.email)).scalar_one_or_none()
+    existing = db.execute(select(User).where(User.email == payload.email.lower())).scalar_one_or_none()
     if existing is not None:
         raise HTTPException(status_code=409, detail="E-mail já cadastrado.")
 

@@ -1,9 +1,31 @@
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Literal
+from datetime import datetime, timezone
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    PlainSerializer,
+)
+
+
+def _to_naive_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+# O banco guarda tudo em UTC e sem fuso. Na saída vai o Z, senão o celular lê
+# como hora local e o contador do checkpoint erra três horas no Brasil.
+Instant = Annotated[
+    datetime,
+    AfterValidator(_to_naive_utc),
+    PlainSerializer(lambda v: v.isoformat() + "Z", return_type=str, when_used="json"),
+]
 
 
 class SecureBaseModel(BaseModel):
@@ -26,7 +48,7 @@ class UserOut(SecureBaseModel):
     id: int
     name: str
     email: EmailStr
-    created_at: datetime
+    created_at: Instant
 
 
 class TokenOut(SecureBaseModel):
@@ -74,20 +96,20 @@ class EmergencyEnd(SecureBaseModel):
 class LocationUpdate(SecureBaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
-    recorded_at: datetime | None = None
+    recorded_at: Instant | None = None
 
 
 class LocationPointOut(SecureBaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
     latitude: float
     longitude: float
-    recorded_at: datetime
+    recorded_at: Instant
 
 
 class PublicTrackingOut(SecureBaseModel):
     active: bool
     status: str
-    started_at: datetime | None
+    started_at: Instant | None
     last_point: LocationPointOut | None
     user_name: str | None
 
@@ -95,8 +117,8 @@ class PublicTrackingOut(SecureBaseModel):
 class CheckpointOut(SecureBaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
     id: int
-    expected_at: datetime
-    confirmed_at: datetime | None
+    expected_at: Instant
+    confirmed_at: Instant | None
     escalated: bool
 
 
@@ -106,7 +128,7 @@ class AlertDeliverySummary(SecureBaseModel):
     failed: int = 0
     pending: int = 0
     retrying: int = 0
-    last_attempt_at: datetime | None = None
+    last_attempt_at: Instant | None = None
 
 
 class AlertDeliveryDetailOut(SecureBaseModel):
@@ -120,15 +142,15 @@ class AlertDeliveryDetailOut(SecureBaseModel):
     status: str
     attempts: int
     last_error: str | None
-    created_at: datetime
-    updated_at: datetime
+    created_at: Instant
+    updated_at: Instant
 
 
 class EmergencyOut(SecureBaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
     id: int
-    started_at: datetime
-    ended_at: datetime | None
+    started_at: Instant
+    ended_at: Instant | None
     status: str
     tracking_token: str
     tracking_url: str
@@ -147,7 +169,7 @@ class ResendAlertOut(SecureBaseModel):
 class EvidenceCreate(SecureBaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(min_length=1)
-    occurred_at: datetime
+    occurred_at: Instant
     location_description: str = Field(min_length=1, max_length=500)
     has_audio: bool = False
     event_id: int | None = None
@@ -158,10 +180,10 @@ class EvidenceOut(SecureBaseModel):
     id: int
     title: str
     description: str
-    occurred_at: datetime
+    occurred_at: Instant
     location_description: str
     has_audio: bool
     audio_size_bytes: int | None = None
     audio_mime: str | None = None
     event_id: int | None
-    created_at: datetime
+    created_at: Instant
