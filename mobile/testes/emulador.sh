@@ -15,5 +15,4 @@ foto 2_painel
 read X Y <<< $(adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | python3 -c "
 import re,sys;m=re.search(r'content-desc=\"Pedir ajuda\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read());a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)")
 adb shell input swipe $X $Y $X $Y 2600
-sleep 45; foto 3_pedido; adb logcat -d > $S/tudo.txt; grep -iE "DIAG|chromium|CONSOLE" $S/tudo.txt | tail -60
-adb shell dumpsys package com.google.android.webview | grep versionName; adb shell getprop ro.hardware.egl
+sleep 20; foto 3_pedido; sleep 60; foto 4_depois; adb logcat -d > $S/tudo.txt
