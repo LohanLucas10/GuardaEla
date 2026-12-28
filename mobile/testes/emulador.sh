@@ -2,7 +2,7 @@
 # Prova no Android o que o navegador não prova: serviço em primeiro plano com a tela apagada.
 set -x
 S=saida; mkdir -p $S
-foto(){ adb exec-out screencap -p > $S/$1.png; }
+foto(){ sleep 1; adb exec-out screencap -p > $S/$1.png; }
 pontos(){ python3 -c "import sqlite3;print(sqlite3.connect('/tmp/ge.db').execute('select count(*) from location_points').fetchone()[0])"; }
 estado(){ python3 -c "import sqlite3;print(sqlite3.connect('/tmp/ge.db').execute('select status,duress_at is not null,ended_at is not null,length(route_json) from emergency_events').fetchall())"; }
 anda(){ for i in $(seq $1 $2); do adb emu geo fix $(python3 -c "print(-43.1786-$i*.0002,-22.9651-$i*.0004)"); sleep 4; done; }
