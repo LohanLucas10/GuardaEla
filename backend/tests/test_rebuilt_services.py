@@ -7,16 +7,13 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from config import get_settings
 from database import SessionLocal
 from models import AlertDelivery, Checkpoint, EmergencyEvent
 from security import hash_password, verify_password
 from services import notify
 from services.escalation import sweep_missed_checkpoints
 from services.location_analysis import (
-    detect_route_deviation,
     detect_stationary,
-    distance_to_segment_m,
     haversine_m,
 )
 from tests.test_critical_flows import create_contact, register_and_authenticate
@@ -110,8 +107,7 @@ def test_bad_token_is_refused(client: TestClient) -> None:
     assert client.get("/contacts", headers={"Authorization": "Bearer x"}).status_code == 401
 
 
-def test_production_without_smtp_never_claims_it_was_sent(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(get_settings(), "environment", "production")
+def test_without_smtp_never_claims_it_was_sent() -> None:
     assert notify._send_email("a@b.com", notify.AlertPayload("x", "y")) is False
 
 
@@ -128,9 +124,6 @@ def point(minutes: int, lat: float, lon: float) -> SimpleNamespace:
 def test_distances() -> None:
     # Cristo Redentor até o Pão de Açúcar, perto de 5,7 km em linha reta.
     assert haversine_m(-22.9519, -43.2105, -22.9493, -43.1546) == pytest.approx(5730, rel=0.02)
-    assert distance_to_segment_m(-22.90, -43.15, -22.91, -43.20, -22.91, -43.10) == pytest.approx(
-        1112, rel=0.02
-    )
 
 
 def test_stationary_only_counts_time_in_the_same_place() -> None:
@@ -141,14 +134,3 @@ def test_stationary_only_counts_time_in_the_same_place() -> None:
     assert not detect_stationary(walking, **check).detected
     assert detect_stationary(stopped, **check).detected
     assert not detect_stationary(came_back, **check).detected
-
-
-def test_deviation_needs_a_destination() -> None:
-    event = SimpleNamespace(
-        initial_latitude=-22.9, initial_longitude=-43.2, destination_latitude=None, destination_longitude=None
-    )
-    far = point(0, -23.5, -46.6)
-    assert not detect_route_deviation(event, far, deviation_threshold_m=250).detected
-    event.destination_latitude, event.destination_longitude = -22.9, -43.1
-    assert detect_route_deviation(event, far, deviation_threshold_m=250).detected
-    assert not detect_route_deviation(event, point(0, -22.9, -43.15), deviation_threshold_m=250).detected

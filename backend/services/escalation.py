@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from config import get_settings
 from models import Checkpoint, EmergencyEvent, EmergencyStatus, TrustedContact
-from services.notify import AlertKind, broadcast_alert
+from services.notify import AlertKind, broadcast_alert, retry_failed
 from services.worker_lock import acquire_lock, release_lock
 
 logger = logging.getLogger("guardaela.escalation")
@@ -81,7 +81,7 @@ def _handle_missed(db: Session, checkpoint_id: int, event_id: int) -> bool:
         return False
 
     event = db.get(EmergencyEvent, event_id, populate_existing=True)
-    if event is None or event.status == EmergencyStatus.resolved or event.ended_at is not None:
+    if event is None or event.status == EmergencyStatus.resolved or event.ended_at is not None or event.duress_at:
         db.rollback()
         return False
 
@@ -126,6 +126,7 @@ def sweep_missed_checkpoints(db: Session, *, use_lock: bool = True) -> int:
                 Checkpoint.escalated.is_(False),
                 EmergencyEvent.status != EmergencyStatus.resolved,
                 EmergencyEvent.ended_at.is_(None),
+                EmergencyEvent.duress_at.is_(None),
             )
             .order_by(Checkpoint.expected_at.asc())
         ).all()
@@ -136,6 +137,11 @@ def sweep_missed_checkpoints(db: Session, *, use_lock: bool = True) -> int:
             except Exception:  # noqa: BLE001  uma usuária não pode travar as outras
                 db.rollback()
                 logger.exception("Falha ao tratar o checkpoint %s", checkpoint_id)
+        try:
+            retry_failed(db)
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            logger.exception("Falha ao reenviar avisos")
     finally:
         if use_lock:
             release_lock(db, LOCK_NAME, holder=holder)

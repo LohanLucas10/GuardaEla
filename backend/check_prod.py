@@ -60,8 +60,8 @@ def check_jwt(r: Result) -> None:
             r.warn(f"JWT_SECRET tem {len(secret)} chars — recomendado ≥ 32")
         else:
             r.good(f"JWT_SECRET configurado ({len(secret)} chars)")
-        if s.jwt_expires_minutes > 60 * 24 * 7:
-            r.warn(f"JWT expira em {s.jwt_expires_minutes} min (>7d) — reduza para produção")
+        if s.jwt_expires_minutes > 60 * 24 * 90:
+            r.warn(f"JWT expira em {s.jwt_expires_minutes} min (>90d) — reduza para produção")
         else:
             r.good(f"JWT expiry: {s.jwt_expires_minutes} min")
     except Exception as e:

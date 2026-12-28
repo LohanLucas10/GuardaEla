@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -15,8 +19,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from config import get_settings
 from rate_limit import limiter
 from database import SessionLocal, init_db
-from routers import alerts, contacts, emergency, evidence, location
+from routers import alerts, contacts, emergency, evidence, location, me, places
 from routers import auth as auth_router
+from services import telegram
 from services.escalation import sweep_missed_checkpoints
 
 
@@ -28,11 +33,16 @@ logger = logging.getLogger("guardaela")
 settings = get_settings()
 
 
+def _sweep_once() -> None:
+    with SessionLocal() as db:
+        sweep_missed_checkpoints(db)
+
+
 async def _checkpoint_sweeper(interval_seconds: int) -> None:
     while True:
         try:
-            with SessionLocal() as db:
-                sweep_missed_checkpoints(db)
+            # Fora do laço principal: envio lento não pode travar as requisições.
+            await asyncio.to_thread(_sweep_once)
         except Exception:  # noqa: BLE001
             logger.exception("Falha ao varrer checkpoints")
         await asyncio.sleep(interval_seconds)
@@ -51,10 +61,16 @@ async def lifespan(_: FastAPI):
         )
     else:
         logger.info("Sweeper in-process desabilitado — use worker externo (worker_sweep.py).")
+    Path(settings.media_root).mkdir(parents=True, exist_ok=True)
+    stop_telegram = threading.Event()
+    if telegram.enabled() and settings.telegram_polling:
+        threading.Thread(target=telegram.poll_forever, args=(stop_telegram,), daemon=True).start()
+        logger.info("Telegram ligado.")
     logger.info("GuardaEla backend online.")
     try:
         yield
     finally:
+        stop_telegram.set()
         if task is not None:
             task.cancel()
             try:
@@ -96,6 +112,17 @@ app.include_router(emergency.router)
 app.include_router(location.router)
 app.include_router(alerts.router)
 app.include_router(evidence.router)
+app.include_router(me.router)
+app.include_router(places.router)
+
+STATIC_DIR = Path(__file__).parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/acompanhar/{token}", include_in_schema=False)
+def tracking_page(token: str) -> FileResponse:
+    """A página é a mesma para todos; os dados só vêm com o código certo."""
+    return FileResponse(STATIC_DIR / "acompanhar.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/", tags=["meta"])
@@ -110,7 +137,6 @@ def root() -> dict[str, str]:
 @app.get("/health", tags=["meta"])
 def health() -> dict[str, object]:
     from database import engine
-    from pathlib import Path
 
     db_ok = False
     try:
@@ -129,6 +155,14 @@ def health() -> dict[str, object]:
     return {"status": status}
 
 
+def _safe_path(path: str) -> str:
+    """O código do rastreamento abre a localização dela, então não vai para o log."""
+    for prefix in ("/acompanhar/", "/location/track/"):
+        if path.startswith(prefix):
+            return prefix + "***"
+    return path
+
+
 @app.middleware("http")
 async def log_requests(request: Request, call_next: object) -> Response:
     t0 = time.perf_counter()
@@ -137,7 +171,7 @@ async def log_requests(request: Request, call_next: object) -> Response:
     logger.info(
         "%s %s %d %.1fms",
         request.method,
-        request.url.path,
+        _safe_path(request.url.path),
         response.status_code,
         ms,
     )

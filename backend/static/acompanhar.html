@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Acompanhar trajeto</title>
+<link rel="stylesheet" href="/static/maplibre-gl.css">
+<style>
+:root{--tinta:#1d1726;--suave:#635b70;--fundo:#fff;--linha:#e7e2ec;--ela:#c2185b;--rota:#5b6ee1;--ok:#0b7a4b;--alerta:#9a4b00;--grave:#b3122f}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:#eef0f3;display:flex;flex-direction:column;overflow:hidden}
+#mapa{position:absolute!important;inset:0}
+#topo{background:var(--fundo);padding:max(12px,env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--linha);z-index:2}
+#topo h1{font-size:19px;line-height:1.25}
+#topo p{color:var(--suave);margin-top:2px}
+#topo p.velho{color:var(--alerta);font-weight:600}
+#coacao{display:none;background:var(--grave);color:#fff;padding:14px 16px;font-size:17px;line-height:1.4;z-index:2}
+#coacao b{display:block;font-size:20px}
+.coacao #coacao{display:block}
+#pe{background:var(--fundo);border-top:1px solid var(--linha);padding:12px 16px max(12px,env(safe-area-inset-bottom));z-index:2}
+#pe p{color:var(--suave);font-size:15px;margin-bottom:10px}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acoes a{display:grid;place-items:center;min-height:50px;border-radius:12px;text-decoration:none;font-weight:650;text-align:center;padding:6px 10px}
+.policia{background:var(--grave);color:#fff}
+.ir{background:#ece9f1;color:var(--tinta)}
+a:focus-visible,button:focus-visible{outline:3px solid #5b6ee1;outline-offset:2px}
+.ponto{width:26px;height:26px;border-radius:50%;background:var(--ela);border:4px solid #fff;box-shadow:0 1px 8px #0006}
+.ponto::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:#c2185b33;animation:p 2s ease-out infinite}
+@keyframes p{from{transform:scale(.5);opacity:1}to{transform:scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ponto::before{animation:none}}
+.destino{width:18px;height:18px;border-radius:4px;background:#1d1726;border:3px solid #fff;box-shadow:0 1px 6px #0006}
+#seguir{position:absolute;right:12px;top:12px;z-index:1;border:0;border-radius:12px;background:#fff;padding:12px 14px;font:600 15px system-ui;box-shadow:0 1px 8px #0003;display:none;color:var(--tinta)}
+#caixa{position:relative;flex:1;min-height:0}
+#fim{display:none;position:absolute;inset:0;z-index:3;background:#fff;place-content:center;text-align:center;padding:32px;gap:8px}
+#fim h2{font-size:24px}
+#fim p{color:var(--suave);max-width:34ch}
+.fim #fim{display:grid}
+.fim #pe .ir{display:none}
+.fim .acoes{grid-template-columns:1fr}
+@media(min-width:900px){#topo,#pe{padding-left:28px;padding-right:28px}.acoes{max-width:520px}}
+</style>
+</head>
+<body>
+<div id="coacao" role="alert"><b>Não ligue e não mande mensagem para ela</b>Ela avisou em segredo que alguém pode estar por perto. Ligue 190 e passe a localização deste mapa.</div>
+<header id="topo"><h1 id="nome">Procurando a localização</h1><p id="quando" role="status"></p></header>
+<div id="caixa"><div id="mapa"></div><button id="seguir" type="button">Voltar para ela</button><div id="fim"><h2 id="fimt"></h2><p id="fimp"></p></div></div>
+<footer id="pe"><p id="endereco"></p><div class="acoes"><a class="policia" href="tel:190">Ligar 190</a><a class="ir" id="ir" target="_blank" rel="noopener noreferrer">Como chegar</a></div></footer>
+<script src="/static/maplibre-gl.js"></script>
+<script>
+"use strict";
+(()=>{
+const $=i=>document.getElementById(i),codigo=location.pathname.split('/').pop(),B=document.body;
+let mapa,ela,dest,ultimo=null,segue=true,falhas=0,pronto=false,primeira=true,espera=5000;
+const linha=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
+const vazio={type:'FeatureCollection',features:[]};
+function abre(p){
+ mapa=new maplibregl.Map({container:'mapa',style:'https://tiles.openfreemap.org/styles/liberty',center:p,zoom:15.5,attributionControl:{compact:true}});
+ mapa.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+ const solta=e=>{if(e.originalEvent){segue=false;$('seguir').style.display='block'}};
+ mapa.on('dragstart',solta);mapa.on('zoomstart',solta);
+ mapa.on('load',()=>{
+  for(const[id,cor,larg,dash]of[['rota','#5b6ee1',5,[1.2,1.2]],['feito','#c2185b',5,null]]){
+   mapa.addSource(id,{type:'geojson',data:vazio});
+   mapa.addLayer({id:id+'b',type:'line',source:id,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':larg+4,'line-opacity':.9}});
+   const paint={'line-color':cor,'line-width':larg};if(dash)paint['line-dasharray']=dash;
+   mapa.addLayer({id,type:'line',source:id,layout:{'line-cap':dash?'butt':'round','line-join':'round'},paint});
+  }
+  pronto=true;if(ultimo)desenha(ultimo)});
+ const m=document.createElement('div');m.className='ponto';ela=new maplibregl.Marker({element:m}).setLngLat(p).addTo(mapa);
+}
+$('seguir').onclick=()=>{segue=true;$('seguir').style.display='none';if(ultimo&&ultimo.last_point)mapa.easeTo({center:[ultimo.last_point.longitude,ultimo.last_point.latitude],zoom:16})};
+function desenha(d){
+ if(!pronto)return;
+ mapa.getSource('feito').setData(d.trail.length>1?linha(d.trail):vazio);
+ mapa.getSource('rota').setData(d.route.length>1?linha(d.route):vazio);
+ if(d.destination){const c=[d.destination.longitude,d.destination.latitude];if(!dest){const m=document.createElement('div');m.className='destino';dest=new maplibregl.Marker({element:m}).setLngLat(c).addTo(mapa)}else dest.setLngLat(c)}
+ if(primeira&&d.route.length>1){primeira=false;const l=new maplibregl.LngLatBounds();d.route.concat(d.trail).forEach(c=>l.extend(c));mapa.fitBounds(l,{padding:50,maxZoom:16,duration:0})}
+ else if(segue&&!primeira)mapa.easeTo({center:ela.getLngLat(),duration:800});primeira=false;
+}
+function ha(s){return s<20?'agora mesmo':s<90?`há ${Math.round(s/5)*5} segundos`:s<5400?`há ${Math.round(s/60)} minutos`:`há ${Math.round(s/3600)} horas`}
+function tempo(){
+ const q=$('quando');
+ if(falhas>1){q.textContent='Sem conexão com o servidor, tentando de novo';q.className='velho';return}
+ if(!ultimo||!ultimo.active)return;
+ if(!ultimo.last_point){q.textContent='Ela pediu ajuda, mas o celular ainda não mandou a localização';q.className='velho';return}
+ const s=(Date.now()-Date.parse(ultimo.last_point.recorded_at))/1000;q.className=s>90?'velho':'';
+ q.textContent='Última localização '+ha(Math.max(0,s))+(s>90?', o celular pode estar sem sinal ou desligado':'');
+}
+function encerra(t,p){B.className='fim';$('fimt').textContent=t;$('fimp').textContent=p;$('nome').textContent='GuardaEla';$('quando').textContent='';$('endereco').textContent='Em risco imediato, ligue 190. Para orientação, ligue 180.';ultimo=null}
+async function busca(){
+ try{
+  const r=await fetch('/location/track/'+encodeURIComponent(codigo),{cache:'no-store'});
+  if(r.status==404)return encerra('Este link não existe mais','Confira se você abriu o link mais recente que recebeu.');
+  if(!r.ok)throw Error(r.status);
+  const d=await r.json();falhas=0;
+  if(!d.active)return encerra('Ela encerrou o pedido de ajuda','Foi encerrado com o PIN dela, e a localização foi apagada. Vale mandar uma mensagem para saber como ela está.');
+  ultimo=d;const k=d.duress?'coacao':'';if(B.className!=k){B.className=k;if(mapa)mapa.resize()}
+  $('nome').textContent=d.duress?`${d.user_name} precisa de ajuda agora`:`${d.user_name} pediu ajuda`;
+  const n=d.missed_checkpoints;$('endereco').textContent=[d.destination&&'Indo para '+d.destination.label,n&&(n>1?`Deixou de confirmar que está bem ${n} vezes`:'Deixou de confirmar que está bem uma vez')].filter(Boolean).join('. ')||'O mapa se atualiza sozinho.';
+  if(d.last_point){const p=[d.last_point.longitude,d.last_point.latitude];
+   $('ir').href=`https://www.google.com/maps/dir/?api=1&destination=${p[1]},${p[0]}`;
+   if(!mapa)try{abre(p)}catch(e){$('mapa').textContent=''}
+   if(ela)ela.setLngLat(p);if(mapa)desenha(d)}
+ }catch(e){falhas++}
+ tempo();setTimeout(busca,falhas?Math.min(30000,espera*falhas):espera);
+}
+new ResizeObserver(()=>mapa&&mapa.resize()).observe($('caixa'));setInterval(tempo,5000);busca();
+})();
+</script>
+</body>
+</html>

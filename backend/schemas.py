@@ -10,6 +10,7 @@ from pydantic import (
     EmailStr,
     Field,
     PlainSerializer,
+    model_validator,
 )
 
 
@@ -51,6 +52,34 @@ class UserOut(SecureBaseModel):
     created_at: Instant
 
 
+class MeOut(UserOut):
+    pins_ready: bool
+
+
+class PinsUpdate(SecureBaseModel):
+    """Os dois PINs ficam prontos antes, porque na hora não dá tempo de escolher."""
+
+    password: str
+    pin: str = Field(pattern=r"^\d{4,8}$")
+    duress_pin: str = Field(pattern=r"^\d{4,8}$")
+
+    @model_validator(mode="after")
+    def pins_must_differ(self) -> "PinsUpdate":
+        if self.pin == self.duress_pin:
+            raise ValueError("O PIN de coação precisa ser diferente do PIN normal.")
+        if len(self.pin) != len(self.duress_pin):
+            raise ValueError("Os dois PINs precisam ter o mesmo tamanho.")
+        return self
+
+
+class PinCheck(SecureBaseModel):
+    pin: str = Field(max_length=8)
+
+
+class PinCheckOut(SecureBaseModel):
+    result: Literal["ok", "duress", "wrong"]
+
+
 class TokenOut(SecureBaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
@@ -60,7 +89,7 @@ class TokenOut(SecureBaseModel):
 class ContactCreate(SecureBaseModel):
     name: str = Field(min_length=1, max_length=120)
     phone: str = Field(min_length=6, max_length=40)
-    email: EmailStr
+    email: EmailStr | None = None
     priority_order: int = Field(ge=1, le=5, default=1)
 
 
@@ -76,17 +105,31 @@ class ContactOut(SecureBaseModel):
     id: int
     name: str
     phone: str
-    email: EmailStr
+    email: EmailStr | None
     priority_order: int
+    telegram_linked: bool = False
+    telegram_invite_url: str | None = None
+
+
+class ContactTestOut(SecureBaseModel):
+    telegram: bool | None = None
+    email: bool | None = None
 
 
 class EmergencyStart(SecureBaseModel):
-    end_pin: str = Field(min_length=4, max_length=8, description="PIN para encerrar emergência")
+    end_pin: str | None = Field(
+        default=None,
+        min_length=4,
+        max_length=8,
+        description="Só para quem ainda não cadastrou os PINs em /me/pins",
+    )
     checkpoint_interval_minutes: Literal[5, 10, 15] = 10
-    initial_latitude: float | None = None
-    initial_longitude: float | None = None
-    destination_latitude: float | None = None
-    destination_longitude: float | None = None
+    initial_latitude: float | None = Field(default=None, ge=-90, le=90)
+    initial_longitude: float | None = Field(default=None, ge=-180, le=180)
+    destination_latitude: float | None = Field(default=None, ge=-90, le=90)
+    destination_longitude: float | None = Field(default=None, ge=-180, le=180)
+    destination_label: str | None = Field(default=None, max_length=200)
+    travel_mode: Literal["foot", "bike", "car"] = "foot"
 
 
 class EmergencyEnd(SecureBaseModel):
@@ -96,6 +139,7 @@ class EmergencyEnd(SecureBaseModel):
 class LocationUpdate(SecureBaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0)
     recorded_at: Instant | None = None
 
 
@@ -103,7 +147,15 @@ class LocationPointOut(SecureBaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
     latitude: float
     longitude: float
+    accuracy_m: float | None = None
     recorded_at: Instant
+
+
+class PlaceOut(SecureBaseModel):
+    label: str
+    detail: str
+    latitude: float
+    longitude: float
 
 
 class PublicTrackingOut(SecureBaseModel):
@@ -112,6 +164,11 @@ class PublicTrackingOut(SecureBaseModel):
     started_at: Instant | None
     last_point: LocationPointOut | None
     user_name: str | None
+    duress: bool = False
+    missed_checkpoints: int = 0
+    destination: PlaceOut | None = None
+    trail: list[tuple[float, float]] = []
+    route: list[tuple[float, float]] = []
 
 
 class CheckpointOut(SecureBaseModel):
@@ -138,6 +195,7 @@ class AlertDeliveryDetailOut(SecureBaseModel):
     contact_id: int | None
     contact_email: str
     contact_name: str
+    channel: str
     kind: str
     status: str
     attempts: int
@@ -154,6 +212,12 @@ class EmergencyOut(SecureBaseModel):
     status: str
     tracking_token: str
     tracking_url: str
+    destination: PlaceOut | None = None
+    route: list[tuple[float, float]] = []
+    route_distance_m: float | None = None
+    route_duration_s: float | None = None
+    # O app usa para saber que, por trás da tela normal, deve seguir mandando posição.
+    keep_sharing: bool = False
     checkpoint_interval_minutes: int
     missed_checkpoints: int
     checkpoints: list[CheckpointOut] = []

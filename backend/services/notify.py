@@ -8,13 +8,16 @@ import ssl
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from config import get_settings
 from models import AlertDelivery, AlertDeliveryStatus, EmergencyEvent, TrustedContact, User
+from services import telegram
 
 logger = logging.getLogger("guardaela.notify")
 
@@ -31,6 +34,7 @@ class AlertKind(str, enum.Enum):
     escalated = "escalated"
     route_anomaly = "route_anomaly"
     resolved = "resolved"
+    duress = "duress"
 
 
 @dataclass(frozen=True)
@@ -40,7 +44,7 @@ class AlertPayload:
 
 
 def tracking_url(event: EmergencyEvent) -> str:
-    return f"{get_settings().public_base_url.rstrip('/')}/location/track/{event.tracking_token}"
+    return f"{get_settings().public_base_url.rstrip('/')}/acompanhar/{event.tracking_token}"
 
 
 def build_payload(
@@ -63,6 +67,13 @@ def build_payload(
     elif kind is AlertKind.route_anomaly:
         subject = f"GuardaEla: Comportamento suspeito no trajeto de {name}"
         body = f"{extra or 'O trajeto mudou de um jeito inesperado.'}\nTente falar com {name}.\n\n{link}"
+    elif kind is AlertKind.duress:
+        subject = f"GuardaEla URGENTE: {name} foi obrigada a encerrar"
+        body = (
+            f"{name} usou o PIN de coação. Isso quer dizer que alguém pode estar com ela "
+            "e que ela não pode falar.\n\nNÃO ligue e NÃO mande mensagem para ela. "
+            f"Ligue 190 e passe a localização do mapa.\n\n{link}"
+        )
     else:
         subject = f"GuardaEla: {name} encerrou o pedido de ajuda"
         body = f"{name} encerrou o pedido de ajuda com o PIN dela. A localização foi apagada."
@@ -72,11 +83,9 @@ def build_payload(
 def _send_email(to_email: str, payload: AlertPayload) -> bool:
     settings = get_settings()
     if not settings.smtp_host:
-        if settings.environment.lower() == "production":
-            logger.error("SMTP não configurado, o alerta NÃO foi enviado.")
-            return False
-        logger.info("[sem SMTP, só no log] %s", payload.subject)
-        return True
+        # Nunca dizer que foi quando não foi: ela confia nesse aviso.
+        logger.warning("[sem SMTP] não enviado: %s", payload.subject)
+        return False
 
     message = EmailMessage()
     message["Subject"] = payload.subject
@@ -93,13 +102,31 @@ def _send_email(to_email: str, payload: AlertPayload) -> bool:
     return True
 
 
-def _attempt(to_email: str, payload: AlertPayload) -> str | None:
+def _attempt(channel: str, address: str, payload: AlertPayload, link: str | None) -> str | None:
     """Devolve None se enviou, ou o motivo da falha."""
     try:
-        return None if _send_email(to_email, payload) else "O servidor de e-mail não aceitou o envio."
+        if channel == "telegram":
+            telegram.send(address, f"{payload.subject}\n\n{payload.body}", link)
+            return None
+        if channel == "email":
+            return None if _send_email(address, payload) else "O e-mail não foi enviado."
+        return "Contato sem Telegram ligado e sem e-mail."
     except Exception as exc:  # noqa: BLE001
-        logger.exception("Falha ao enviar alerta")
+        logger.exception("Falha ao enviar alerta por %s", channel)
         return f"{type(exc).__name__}: {exc}"[:500]
+
+
+def _channels(contact: TrustedContact) -> list[tuple[str, str]]:
+    found = []
+    if contact.telegram_chat_id and telegram.enabled():
+        found.append(("telegram", contact.telegram_chat_id))
+    if contact.email:
+        found.append(("email", contact.email))
+    return found or [("none", "")]
+
+
+def _link_for(kind: str, event: EmergencyEvent) -> str | None:
+    return None if kind == AlertKind.resolved.value else tracking_url(event)
 
 
 def broadcast_alert(
@@ -110,27 +137,81 @@ def broadcast_alert(
     contacts: Sequence[TrustedContact],
     extra: str | None = None,
 ) -> list[AlertDelivery]:
-    """Avisa todos ao mesmo tempo. Quem chama é que faz o commit."""
-    if not contacts:
+    """Avisa todos ao mesmo tempo, por todos os canais. Quem chama é que faz o commit."""
+    jobs = [(contact, *way) for contact in contacts for way in _channels(contact)]
+    if not jobs:
         return []
     payload = build_payload(kind, user, event, extra)
-    emails = [contact.email for contact in contacts]
-    with ThreadPoolExecutor(max_workers=len(emails)) as pool:
-        errors = list(pool.map(lambda email: _attempt(email, payload), emails))
+    link = _link_for(kind.value, event)
+    with ThreadPoolExecutor(max_workers=min(10, len(jobs))) as pool:
+        errors = list(pool.map(lambda job: _attempt(job[1], job[2], payload, link), jobs))
 
     deliveries = [
         AlertDelivery(
             event_id=event.id,
             contact_id=contact.id,
-            contact_email=contact.email,
+            contact_email=contact.email or "",
             contact_name=contact.name,
+            channel=channel,
             kind=kind.value,
             status=AlertDeliveryStatus.failed if error else AlertDeliveryStatus.sent,
             attempts=1,
             last_error=error,
         )
-        for contact, error in zip(contacts, errors, strict=True)
+        for (contact, channel, _), error in zip(jobs, errors, strict=True)
     ]
     db.add_all(deliveries)
     db.flush()
     return deliveries
+
+
+RETRY_KINDS = (AlertKind.initial.value, AlertKind.escalated.value, AlertKind.duress.value)
+RETRY_AFTER = timedelta(seconds=20)
+
+
+def retry_failed(db: Session) -> int:
+    """Tenta de novo os avisos importantes que falharam, enquanto a emergência durar."""
+    rows = db.execute(
+        select(AlertDelivery)
+        .join(EmergencyEvent, EmergencyEvent.id == AlertDelivery.event_id)
+        .where(
+            AlertDelivery.status == AlertDeliveryStatus.failed,
+            AlertDelivery.kind.in_(RETRY_KINDS),
+            AlertDelivery.channel != "none",
+            AlertDelivery.attempts < get_settings().alert_max_attempts,
+            AlertDelivery.updated_at <= datetime.utcnow() - RETRY_AFTER,
+            EmergencyEvent.ended_at.is_(None),
+        )
+    ).scalars().all()
+    recovered = 0
+    for row in rows:
+        contact = db.get(TrustedContact, row.contact_id) if row.contact_id else None
+        address = dict(_channels(contact)).get(row.channel) if contact else None
+        if not address:
+            row.attempts = get_settings().alert_max_attempts
+            db.commit()
+            continue
+        event = row.event
+        payload = build_payload(AlertKind(row.kind), event.user, event)
+        error = _attempt(row.channel, address, payload, _link_for(row.kind, event))
+        row.attempts += 1
+        row.last_error = error
+        row.updated_at = datetime.utcnow()
+        if error is None:
+            row.status = AlertDeliveryStatus.sent
+            recovered += 1
+        db.commit()
+    return recovered
+
+
+def send_test(user: User, contact: TrustedContact) -> dict[str, bool]:
+    name = " ".join(user.name.split())
+    payload = AlertPayload(
+        subject=f"GuardaEla: teste de {name}",
+        body=f"Está tudo bem. {name} só está testando se os avisos chegam até você.\n\n{FOOTER}",
+    )
+    return {
+        channel: _attempt(channel, address, payload, None) is None
+        for channel, address in _channels(contact)
+        if channel != "none"
+    }

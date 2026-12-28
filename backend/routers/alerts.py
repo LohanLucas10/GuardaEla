@@ -17,6 +17,7 @@ def resend_initial_alert(user: CurrentUser, db: DbSession) -> ResendAlertOut:
             EmergencyEvent.user_id == user.id,
             EmergencyEvent.status != EmergencyStatus.resolved,
             EmergencyEvent.ended_at.is_(None),
+            EmergencyEvent.duress_at.is_(None),
         )
         .first()
     )
@@ -31,9 +32,11 @@ def resend_initial_alert(user: CurrentUser, db: DbSession) -> ResendAlertOut:
     )
     deliveries = broadcast_alert(db, AlertKind.initial, user, event, contacts)
     db.commit()
-    delivered = sum(1 for d in deliveries if d.status == AlertDeliveryStatus.sent)
-    failed = sum(1 for d in deliveries if d.status == AlertDeliveryStatus.failed)
-    return ResendAlertOut(delivered=delivered, failed=failed, total=len(contacts))
+    # Conta pessoas, não mensagens: quem recebeu por um canal já foi avisado.
+    delivered = len({d.contact_id for d in deliveries if d.status == AlertDeliveryStatus.sent})
+    return ResendAlertOut(
+        delivered=delivered, failed=len(contacts) - delivered, total=len(contacts)
+    )
 
 
 @router.post("/sweep-checkpoints", include_in_schema=False)

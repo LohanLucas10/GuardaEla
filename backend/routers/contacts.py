@@ -1,13 +1,27 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 
 from config import get_settings
 from models import TrustedContact
-from schemas import ContactCreate, ContactOut, ContactUpdate
+from schemas import ContactCreate, ContactOut, ContactTestOut, ContactUpdate
 from security import CurrentUser, DbSession
+from rate_limit import limiter
+from services import notify, telegram
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 settings = get_settings()
+
+
+def _out(contact: TrustedContact) -> ContactOut:
+    return ContactOut(
+        id=contact.id,
+        name=contact.name,
+        phone=contact.phone,
+        email=contact.email,
+        priority_order=contact.priority_order,
+        telegram_linked=contact.telegram_chat_id is not None,
+        telegram_invite_url=telegram.invite_url(contact),
+    )
 
 
 @router.get("", response_model=list[ContactOut])
@@ -17,7 +31,7 @@ def list_contacts(user: CurrentUser, db: DbSession) -> list[ContactOut]:
         .where(TrustedContact.user_id == user.id)
         .order_by(TrustedContact.priority_order.asc())
     ).scalars().all()
-    return [ContactOut.model_validate(r) for r in rows]
+    return [_out(r) for r in rows]
 
 
 @router.post("", response_model=ContactOut, status_code=status.HTTP_201_CREATED)
@@ -33,13 +47,13 @@ def create_contact(payload: ContactCreate, user: CurrentUser, db: DbSession) -> 
         user_id=user.id,
         name=payload.name.strip(),
         phone=payload.phone.strip(),
-        email=payload.email.lower(),
+        email=payload.email.lower() if payload.email else None,
         priority_order=payload.priority_order,
     )
     db.add(contact)
     db.commit()
     db.refresh(contact)
-    return ContactOut.model_validate(contact)
+    return _out(contact)
 
 
 @router.put("/{contact_id}", response_model=ContactOut)
@@ -64,7 +78,7 @@ def update_contact(
 
     db.commit()
     db.refresh(contact)
-    return ContactOut.model_validate(contact)
+    return _out(contact)
 
 
 @router.delete("/{contact_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -74,3 +88,13 @@ def delete_contact(contact_id: int, user: CurrentUser, db: DbSession) -> None:
         raise HTTPException(status_code=404, detail="Contato não encontrado.")
     db.delete(contact)
     db.commit()
+
+
+@router.post("/{contact_id}/test", response_model=ContactTestOut)
+@limiter.limit("5/minute")
+def test_contact(request: Request, contact_id: int, user: CurrentUser, db: DbSession) -> ContactTestOut:
+    """Manda uma mensagem de teste, para ela saber hoje se vai funcionar no dia."""
+    contact = db.get(TrustedContact, contact_id)
+    if contact is None or contact.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Contato não encontrado.")
+    return ContactTestOut(**notify.send_test(user, contact))

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from rate_limit import limiter
 from models import User
 from schemas import TokenOut, UserOut, UserRegister
-from security import DbSession, create_access_token, hash_password, verify_password
+from security import CurrentUser, DbSession, create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -45,3 +45,9 @@ def login(
 
     token = create_access_token(user.id)
     return TokenOut(access_token=token, user=UserOut.model_validate(user))
+
+
+@router.post("/refresh", response_model=TokenOut)
+def refresh(user: CurrentUser) -> TokenOut:
+    """O app renova ao abrir. Cair numa tela de login de surpresa entregaria o disfarce."""
+    return TokenOut(access_token=create_access_token(user.id), user=UserOut.model_validate(user))

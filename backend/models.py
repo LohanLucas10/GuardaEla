@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import enum
+import secrets
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text
@@ -29,6 +30,8 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    duress_pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     contacts: Mapped[list[TrustedContact]] = relationship(
@@ -49,7 +52,11 @@ class TrustedContact(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     phone: Mapped[str] = mapped_column(String(40), nullable=False)
-    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    invite_code: Mapped[str] = mapped_column(
+        String(64), unique=True, index=True, default=lambda: secrets.token_urlsafe(16), nullable=False
+    )
+    telegram_chat_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     priority_order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
     user: Mapped[User] = relationship(back_populates="contacts")
@@ -68,12 +75,22 @@ class EmergencyEvent(Base):
 
     tracking_token: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     end_pin_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    duress_pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Preenchido quando ela foi obrigada a encerrar. Para quem olha o celular a
+    # emergência acabou; para os contatos ela continua.
+    duress_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     checkpoint_interval_minutes: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
 
     initial_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     initial_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     destination_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     destination_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    destination_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+    travel_mode: Mapped[str] = mapped_column(String(8), default="foot", nullable=False)
+    route_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    best_remaining_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    off_route_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     missed_checkpoints: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_anomaly_alert_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -100,6 +117,7 @@ class LocationPoint(Base):
     )
     latitude: Mapped[float] = mapped_column(Float, nullable=False)
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    accuracy_m: Mapped[float | None] = mapped_column(Float, nullable=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     event: Mapped[EmergencyEvent] = relationship(back_populates="location_points")
@@ -153,6 +171,7 @@ class AlertDelivery(Base):
     )
     contact_email: Mapped[str] = mapped_column(String(255), nullable=False)
     contact_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    channel: Mapped[str] = mapped_column(String(16), default="email", nullable=False)
     kind: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     status: Mapped[AlertDeliveryStatus] = mapped_column(
         Enum(AlertDeliveryStatus),

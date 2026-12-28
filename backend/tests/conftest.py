@@ -14,7 +14,13 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 
 TEST_DB_DIR = Path(tempfile.mkdtemp(prefix="guardaela-tests-"))
-os.environ["DATABASE_URL"] = f"sqlite:///{(TEST_DB_DIR / 'guardaela.db').as_posix()}"
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL", f"sqlite:///{(TEST_DB_DIR / 'guardaela.db').as_posix()}"
+)
+# Teste não sai para a internet: quem precisa de rota ou Telegram finge um.
+os.environ["ROUTING_URL"] = ""
+os.environ["GEOCODING_URL"] = ""
+os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["JWT_SECRET"] = "guardaela-test-secret"
 os.environ["PUBLIC_BASE_URL"] = "http://testserver"
 os.environ["SMTP_HOST"] = ""
