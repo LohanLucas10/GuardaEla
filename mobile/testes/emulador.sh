@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Prova no Android o que o navegador não prova: serviço em primeiro plano com a tela apagada.
+set -x
+S=saida; mkdir -p $S
+foto(){ adb exec-out screencap -p > $S/$1.png; }
+pontos(){ python3 -c "import sqlite3;print(sqlite3.connect('/tmp/ge.db').execute('select count(*) from location_points').fetchone()[0])"; }
+estado(){ python3 -c "import sqlite3;print(sqlite3.connect('/tmp/ge.db').execute('select status,duress_at is not null,ended_at is not null,length(route_json) from emergency_events').fetchall())"; }
+anda(){ for i in $(seq $1 $2); do adb emu geo fix $(python3 -c "print(-43.1786-$i*.0002,-22.9651-$i*.0004)"); sleep 4; done; }
+adb emu geo fix -43.1786 -22.9651
+adb install -r $1 || exit 1
+~/.maestro/bin/maestro test testes/emulador.yaml || { foto falhou; adb logcat -d -t 400 > $S/log.txt; exit 1; }
+# Segurar por dois segundos, que o toque longo do Maestro não alcança.
+read X Y <<< $(adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | python3 -c "
+import re,sys;m=re.search(r'content-desc=\"Fazer pedido\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read());a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)")
+adb shell input swipe $X $Y $X $Y 2600
+sleep 12; foto 3_pedido; estado; A=$(pontos)
+anda 1 4; B=$(pontos); foto 4_andando
+adb shell cmd statusbar expand-notifications; sleep 2; foto 5_notificacao; adb shell cmd statusbar collapse
+adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 1
+anda 5 14; C=$(pontos)
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 1
+adb shell am kill com.guardaela.app; anda 15 18; D=$(pontos)
+echo "pontos: inicio $A, tela acesa $B, tela apagada $C, depois $D" | tee $S/resultado.txt
+estado | tee -a $S/resultado.txt
+adb shell monkey -p com.guardaela.app 1; sleep 4; foto 6_reaberto
+adb logcat -d | grep -iE "guardaela|ReactNativeJS|AndroidRuntime" | tail -200 > $S/log.txt
+[ "$C" -gt $((B+3)) ] || { echo "a localização parou com a tela apagada"; exit 1; }

@@ -23,6 +23,7 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s worker_sweep — %(message)s",
 )
 logger = logging.getLogger("guardaela.worker_sweep")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # a URL leva o token do Telegram
 
 
 def run_once() -> int:

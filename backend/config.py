@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Vazio desliga: sem rota, o desvio usa só a distância até o destino.
     routing_url: str = "https://routing.openstreetmap.de"
     geocoding_url: str = "https://photon.komoot.io"
+    # Reserva. A política do Nominatim pede no máximo uma busca por segundo, sem
+    # completar enquanto digita: https://operations.osmfoundation.org/policies/nominatim/
+    geocoding_fallback_url: str = "https://nominatim.openstreetmap.org"
     http_user_agent: str = "GuardaEla/0.2 (+https://github.com/LohanLucas10/GuardaEla)"
 
     public_base_url: str = "http://localhost:8000"

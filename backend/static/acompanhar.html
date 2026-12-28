@@ -60,6 +60,7 @@ function abre(p){
  mapa=new maplibregl.Map({container:'mapa',style:'https://tiles.openfreemap.org/styles/liberty',center:p,zoom:15.5,attributionControl:{compact:true}});
  mapa.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
  const solta=e=>{if(e.originalEvent){segue=false;$('seguir').style.display='block'}};
+ let re;mapa.on('error',()=>{if(!pronto&&!re)re=setTimeout(()=>{re=0;if(!pronto)mapa.setStyle('https://tiles.openfreemap.org/styles/liberty')},4000)});
  mapa.on('dragstart',solta);mapa.on('zoomstart',solta);
  mapa.on('load',()=>{
   for(const[id,cor,larg,dash]of[['rota','#5b6ee1',5,[1.2,1.2]],['feito','#c2185b',5,null]]){

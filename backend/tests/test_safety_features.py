@@ -271,3 +271,28 @@ def test_tracking_page_opens(client: TestClient, ana: dict) -> None:
     page = client.get(f"/acompanhar/{event['tracking_token']}")
     assert page.status_code == 200 and "maplibre" in page.text
     assert client.get("/static/maplibre-gl.js").status_code == 200
+
+
+# ---------- busca de endereço ----------
+
+
+def test_search_uses_the_fallback_and_tells_when_both_are_down(
+    client: TestClient, ana: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from services import routing
+
+    routing._search.cache_clear()
+    url = "/places/search?q=Rua do Teste"
+    assert client.get(url, headers=ana).status_code == 503
+
+    monkeypatch.setattr(get_settings(), "geocoding_fallback_url", "http://reserva")
+    answer = [{"name": "Rua do Teste", "lat": "-22.9", "lon": "-43.2", "address": {"city": "Rio de Janeiro"}}]
+    monkeypatch.setattr(routing, "_get", lambda *_: answer)
+    found = client.get(url, headers=ana).json()
+    assert found == [{"label": "Rua do Teste", "detail": "Rio de Janeiro", "latitude": -22.9, "longitude": -43.2}]
+
+
+def test_logs_never_show_request_urls() -> None:
+    import logging
+
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING

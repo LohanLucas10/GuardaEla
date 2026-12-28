@@ -1,0 +1,54 @@
+appId: com.guardaela.app
+---
+- launchApp:
+    clearState: true
+    permissions: { all: allow }
+- tapOn: "Como te chamam"
+- inputText: "Ana Souza"
+- hideKeyboard
+- tapOn: "E-mail"
+- inputText: "ana@example.com"
+- hideKeyboard
+- tapOn: "Senha"
+- inputText: "SenhaSegura1"
+- hideKeyboard
+- scrollUntilVisible: { element: "Servidor" }
+- tapOn: "Servidor"
+- inputText: "http://10.0.2.2:8000"
+- hideKeyboard
+- scrollUntilVisible: { element: "Criar conta" }
+- tapOn: "Criar conta"
+- extendedWaitUntil: { visible: "Quem vai te ajudar", timeout: 30000 }
+- tapOn: "Nome"
+- inputText: "Bia"
+- hideKeyboard
+- tapOn: "Telefone com DDD"
+- inputText: "21999999999"
+- hideKeyboard
+- tapOn: "E-mail, se tiver"
+- inputText: "bia@example.com"
+- hideKeyboard
+- scrollUntilVisible: { element: "Guardar contato" }
+- tapOn: "Guardar contato"
+- extendedWaitUntil: { visible: "Por enquanto só recebe por e-mail", timeout: 15000 }
+- tapOn: "Continuar"
+- tapOn: "PIN normal"
+- inputText: "1234"
+- hideKeyboard
+- tapOn: "PIN de coação"
+- inputText: "4321"
+- hideKeyboard
+- tapOn: "Senha da sua conta"
+- inputText: "SenhaSegura1"
+- hideKeyboard
+- tapOn: "Guardar os PINs"
+- extendedWaitUntil: { visible: "Permissões", timeout: 15000 }
+- tapOn: "Permitir localização"
+- tapOn: "Permitir notificações"
+- takeScreenshot: 1_permissoes
+- tapOn: "Continuar"
+- tapOn: "Continuar"
+- tapOn: "Entendi, abrir o app"
+- extendedWaitUntil: { visible: "Dona Nina Doces", timeout: 10000 }
+- takeScreenshot: 2_loja
+- longPressOn: "Fazer pedido"

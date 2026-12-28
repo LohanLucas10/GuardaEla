@@ -20,6 +20,7 @@ os.environ["DATABASE_URL"] = os.environ.get(
 # Teste não sai para a internet: quem precisa de rota ou Telegram finge um.
 os.environ["ROUTING_URL"] = ""
 os.environ["GEOCODING_URL"] = ""
+os.environ["GEOCODING_FALLBACK_URL"] = ""
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["JWT_SECRET"] = "guardaela-test-secret"
 os.environ["PUBLIC_BASE_URL"] = "http://testserver"

@@ -30,6 +30,9 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s pid=%(process)d — %(message)s",
 )
 logger = logging.getLogger("guardaela")
+# O httpx registra a URL inteira, e nela vão o token do Telegram e coordenadas.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 settings = get_settings()
 
 
