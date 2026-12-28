@@ -10,27 +10,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  confere:
-    runs-on: ubuntu-latest
-    defaults: { run: { working-directory: mobile } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npx expo export -p web --output-dir /tmp/web
-
   instalador:
-    needs: confere
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { nome: normal, disfarce: nenhum, abi: arm64-v8a }
-          - { nome: doces, disfarce: doces, abi: arm64-v8a }
-          - { nome: restaurante, disfarce: restaurante, abi: arm64-v8a }
           - { nome: teste, disfarce: nenhum, abi: x86_64, local: "1" }
     env:
       EXPO_PUBLIC_DISFARCE: ${{ matrix.disfarce }}

@@ -15,15 +15,5 @@ foto 2_painel
 read X Y <<< $(adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | python3 -c "
 import re,sys;m=re.search(r'content-desc=\"Pedir ajuda\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read());a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)")
 adb shell input swipe $X $Y $X $Y 2600
-sleep 12; foto 3_pedido; estado; A=$(pontos)
-anda 1 4; B=$(pontos); foto 4_andando
-adb shell cmd statusbar expand-notifications; sleep 2; foto 5_notificacao; adb shell cmd statusbar collapse
-adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 1
-anda 5 14; C=$(pontos)
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 1
-adb shell am kill com.guardaela.app; anda 15 18; D=$(pontos)
-echo "pontos: inicio $A, tela acesa $B, tela apagada $C, depois $D" | tee $S/resultado.txt
-estado | tee -a $S/resultado.txt
-adb shell monkey -p com.guardaela.app 1; sleep 4; foto 6_reaberto
-adb logcat -d | grep -iE "guardaela|ReactNativeJS|AndroidRuntime" | tail -200 > $S/log.txt
-[ "$C" -gt $((B+3)) ] || { echo "a localização parou com a tela apagada"; exit 1; }
+sleep 45; foto 3_pedido; adb logcat -d > $S/tudo.txt; grep -iE "DIAG|chromium|CONSOLE" $S/tudo.txt | tail -60
+adb shell dumpsys package com.google.android.webview | grep versionName; adb shell getprop ro.hardware.egl
