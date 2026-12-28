@@ -33,7 +33,7 @@ export default function Entrar() {
     <Tela>
       <View style={{ gap: 6, marginTop: 20 }}>
         <T forte tam={30} accessibilityRole="header">GuardaEla</T>
-        <T suave>Um pedido de ajuda que cabe dentro de um pedido de comida. Depois de configurar, este nome não aparece mais.</T>
+        <T suave>Avisa quem você confia e mostra onde você está, com a opção de se disfarçar de loja quando for preciso.</T>
       </View>
       {novo ? <Campo rotulo="Como te chamam" value={nome} onChangeText={setNome} autoComplete="name" ajuda="É o nome que os seus contatos vão ler no aviso" /> : null}
       <Campo rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />

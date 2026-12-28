@@ -1,18 +1,18 @@
 # GuardaEla
 
-Um pedido de ajuda escondido dentro de um pedido de comida.
+Ela segura um botão por dois segundos e até cinco pessoas de confiança recebem um aviso com um mapa ao vivo de onde ela está.
 
-Quem abre o app vê uma loja de doces ou um restaurante. Ela segura "Fazer pedido" por dois segundos e até cinco pessoas de confiança recebem um aviso com um mapa ao vivo de onde ela está.
+O app abre num painel de emergência comum. Se ela achar que alguém pode mexer no celular, liga o disfarce e ele passa a parecer uma doceria ou um restaurante, onde "Fazer pedido" é o pedido de ajuda.
 
-<img src="docs/telas.webp" width="100%" alt="Quatro telas: a loja de doces, o pedido em andamento com mapa, o teclado do código de entrega e a página que o contato vê quando ela usa o PIN de coação.">
+<img src="docs/telas.webp" width="100%" alt="Quatro telas: o painel normal, o app disfarçado de doceria, o pedido em andamento com mapa e a página que o contato vê quando ela usa o PIN de coação.">
 
 > **Em teste.** O projeto ainda não tem hospedagem definitiva nem passou por uso de verdade, então não conte com ele para se proteger. Em risco imediato ligue **190**, e para orientação ligue **180**.
 
-> **In English:** a personal safety app disguised as a food delivery app. Holding the "place order" button alerts up to five trusted contacts with a live map. It has a duress PIN that fakes the end of the alert, real street routing to notice when she is being taken somewhere else, and an offline queue. FastAPI, SQLAlchemy and React Native (Expo), with tests on SQLite and PostgreSQL.
+> **In English:** a personal safety app with an optional food delivery disguise. Holding a button alerts up to five trusted contacts with a live map. It has a duress PIN that fakes the end of the alert, real street routing to notice when she is being taken somewhere else, and an offline queue. FastAPI, SQLAlchemy and React Native (Expo), with tests on SQLite and PostgreSQL.
 
-## O que cada frase quer dizer
+## O disfarce
 
-O disfarce só serve se ela souber ler a tela, então cada texto da loja tem um sentido certo.
+O disfarce é opcional e só serve se ela souber ler a tela, então cada texto da loja tem um sentido certo. O app tem um tutorial de treino, em que ela segura o botão e digita os dois PINs sem avisar ninguém, e ele aparece com as palavras da loja quando o disfarce é ligado.
 
 | Na tela | De verdade |
 |---|---|
@@ -56,7 +56,7 @@ npm install
 npx expo start --web    # a demonstração funciona sem servidor
 ```
 
-O instalador Android sai pronto da aba **Actions**, em duas versões, uma com nome e ícone de doceria e outra de cantina. A localização com a tela bloqueada só funciona no app instalado, não no Expo Go.
+O instalador Android sai pronto da aba **Actions**, em três versões: a normal, com o nome GuardaEla, e duas em que até o nome e o ícone na tela do celular são de doceria ou de cantina. A localização com a tela bloqueada só funciona no app instalado, não no Expo Go.
 
 ## O que vai para fora
 

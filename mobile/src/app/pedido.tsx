@@ -59,7 +59,7 @@ export default function Andamento() {
       <SafeAreaView edges={['bottom']} style={{ borderTopLeftRadius: 22, borderTopRightRadius: 22, marginTop: -22, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }} accessibilityLiveRegion="polite">
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: bom ? '#E3F4EB' : '#FCEFE0', alignItems: 'center', justifyContent: 'center' }}>
-            <Icone nome={bom ? 'certo' : 'sacola'} cor={bom ? OK : ALERTA} tam={22} />
+            <Icone nome={bom ? 'certo' : t.loja ? 'sacola' : 'relogio'} cor={bom ? OK : ALERTA} tam={22} />
           </View>
           <View style={{ flex: 1 }}>
             <T forte tam={18}>{situacao}</T>

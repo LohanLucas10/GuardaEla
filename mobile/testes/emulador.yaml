@@ -3,6 +3,7 @@ appId: com.guardaela.app
 - launchApp:
     clearState: true
     permissions: { all: allow }
+- extendedWaitUntil: { visible: "Como te chamam", timeout: 60000 }
 - tapOn: "Como te chamam"
 - inputText: "Ana Souza"
 - hideKeyboard
@@ -45,10 +46,14 @@ appId: com.guardaela.app
 - extendedWaitUntil: { visible: "Permissões", timeout: 15000 }
 - tapOn: "Permitir localização"
 - tapOn: "Permitir notificações"
-- takeScreenshot: 1_permissoes
 - tapOn: "Continuar"
 - tapOn: "Continuar"
-- tapOn: "Entendi, abrir o app"
-- extendedWaitUntil: { visible: "Dona Nina Doces", timeout: 10000 }
-- takeScreenshot: 2_loja
-- longPressOn: "Fazer pedido"
+- extendedWaitUntil: { visible: "Treino, 1 de 7", timeout: 10000 }
+- tapOn: "Pular este treino"
+- tapOn: "Continuar"
+- tapOn: "Pular este treino"
+- tapOn: "Pular este treino"
+- tapOn: "Pular este treino"
+- tapOn: "Continuar"
+- tapOn: "Abrir o app"
+- extendedWaitUntil: { visible: "Como funciona", timeout: 10000 }

@@ -7,11 +7,13 @@ pontos(){ python3 -c "import sqlite3;print(sqlite3.connect('/tmp/ge.db').execute
 estado(){ python3 -c "import sqlite3;print(sqlite3.connect('/tmp/ge.db').execute('select status,duress_at is not null,ended_at is not null,length(route_json) from emergency_events').fetchall())"; }
 anda(){ for i in $(seq $1 $2); do adb emu geo fix $(python3 -c "print(-43.1786-$i*.0002,-22.9651-$i*.0004)"); sleep 4; done; }
 adb emu geo fix -43.1786 -22.9651
+adb shell settings put global hide_error_dialogs 1; sleep 20
 adb install -r $1 || exit 1
 ~/.maestro/bin/maestro test testes/emulador.yaml || { foto falhou; adb logcat -d -t 400 > $S/log.txt; exit 1; }
 # Segurar por dois segundos, que o toque longo do Maestro não alcança.
+foto 2_painel
 read X Y <<< $(adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | python3 -c "
-import re,sys;m=re.search(r'content-desc=\"Fazer pedido\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read());a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)")
+import re,sys;m=re.search(r'content-desc=\"Pedir ajuda\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read());a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)")
 adb shell input swipe $X $Y $X $Y 2600
 sleep 12; foto 3_pedido; estado; A=$(pontos)
 anda 1 4; B=$(pontos); foto 4_andando

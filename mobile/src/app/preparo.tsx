@@ -9,6 +9,7 @@ import { Botao, e, T, Tela } from '../ui/base';
 import { Contatos } from '../ui/Contatos';
 import { EscolhaDisfarce } from '../ui/EscolhaDisfarce';
 import { EscolhaPins } from '../ui/EscolhaPins';
+import { Tutorial } from '../ui/Tutorial';
 
 export default function Preparo() {
   const { ajustes, sessao } = useEstado();
@@ -19,16 +20,11 @@ export default function Preparo() {
   const conta = useCallback((x: number) => setN(x), []);
   const loja = TEMAS[ajustes.disfarce].loja;
   const segue = <Botao texto="Continuar" aoTocar={() => setPasso(passo + 1)} />;
-  const titulos = ['Quem vai te ajudar', 'Seus dois PINs', 'Permissões', 'O disfarce', 'Aprenda antes de precisar'];
-  const linha = (a: string, b: string) => (
-    <View key={a} style={{ gap: 2 }}>
-      <T forte>{a}</T>
-      <T suave tam={15}>{b}</T>
-    </View>
-  );
+  const titulos = ['Quem vai te ajudar', 'Seus dois PINs', 'Permissões', 'Como o app aparece'];
+  if (passo === 4) return <Tutorial aoSair={() => setPasso(3)} aoTerminar={() => void ajustar({ preparado: true })} fim="Abrir o app" />;
   return (
     <Tela titulo={titulos[passo]} aoVoltar={passo ? () => setPasso(passo - 1) : undefined}
-      pe={passo === 0 ? <Botao texto="Continuar" desligado={!n} aoTocar={() => setPasso(1)} /> : passo === 2 || passo === 3 ? segue : passo === 4 ? <Botao texto="Entendi, abrir o app" aoTocar={() => void ajustar({ preparado: true })} /> : null}>
+      pe={passo === 0 ? <Botao texto="Continuar" desligado={!n} aoTocar={() => setPasso(1)} /> : passo === 2 || passo === 3 ? segue : null}>
       <T suave tam={14}>{`Passo ${passo + 1} de 5`}</T>
       {passo === 0 ? (
         <>
@@ -52,25 +48,10 @@ export default function Preparo() {
         </>
       ) : passo === 3 ? (
         <>
-          <T>É isso que qualquer pessoa vai ver ao abrir o app no seu celular.</T>
+          <T>O painel normal serve para a maioria das pessoas. O disfarce é para quem tem medo de que alguém mexa no celular, e dá para ligar depois com um toque.</T>
           <EscolhaDisfarce />
         </>
-      ) : loja ? (
-        <View style={[e.caixa, { gap: 16 }]}>
-          {linha('Pedir ajuda', 'Segure "Fazer pedido" por dois segundos. Não precisa escolher nada antes')}
-          {linha('Saber se avisou', 'Quando aparecer "A cozinha recebeu seu pedido", seus contatos já foram avisados')}
-          {linha('Dizer que está bem', 'Toque em "Está tudo certo". Se você não responder na hora marcada, eles recebem outro aviso')}
-          {linha('Encerrar', 'Toque em "Recebi meu pedido" e digite o PIN. Sob pressão, digite o de coação')}
-          {linha('Falar com a polícia', '"Falar com a loja" abre o telefone já com o 190')}
-          {linha('Voltar aqui', 'Em Perfil, digite o seu PIN no campo de cupom')}
-        </View>
-      ) : (
-        <View style={[e.caixa, { gap: 16 }]}>
-          {linha('Pedir ajuda', 'Segure o botão por dois segundos')}
-          {linha('Dizer que está bem', 'Toque em "Estou bem". Se você não responder na hora marcada, seus contatos recebem outro aviso')}
-          {linha('Encerrar', 'Digite o PIN. Sob pressão, digite o de coação')}
-        </View>
-      )}
+      ) : null}
     </Tela>
   );
 }

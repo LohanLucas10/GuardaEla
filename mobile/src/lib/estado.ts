@@ -15,7 +15,7 @@ import { falas, TEMAS, type Disfarce } from './tema';
 
 type Sessao = { base: string; token: string; usuaria: Usuaria; demo: boolean };
 type Pins = { sal: string; pin: string; coacao: string; tamanho: number };
-export type Ajustes = { disfarce: Disfarce; intervalo: 5 | 10 | 15; modo: Modo; destino: Lugar | null; salvos: Lugar[]; preparado: boolean };
+export type Ajustes = { disfarce: Disfarce; intervalo: 5 | 10 | 15; modo: Modo; destino: Lugar | null; salvos: Lugar[]; preparado: boolean; loja: 'doces' | 'restaurante' };
 type EmCurso = {
   fase: 'enviando' | 'ativo';
   inicio: Inicio;
@@ -36,7 +36,7 @@ export type Estado = {
   destrancado: boolean;
 };
 
-const PADRAO: Ajustes = { disfarce: (process.env.EXPO_PUBLIC_DISFARCE as Disfarce) || 'doces', intervalo: 10, modo: 'foot', destino: null, salvos: [], preparado: false };
+const PADRAO: Ajustes = { disfarce: (process.env.EXPO_PUBLIC_DISFARCE as Disfarce) || 'nenhum', intervalo: 10, modo: 'foot', destino: null, salvos: [], preparado: false, loja: process.env.EXPO_PUBLIC_DISFARCE === 'restaurante' ? 'restaurante' : 'doces' };
 let estado: Estado = { pronto: false, sessao: null, ajustes: PADRAO, curso: null, silencioso: false, semRede: false, aqui: null, feito: [], destrancado: false };
 const ouvintes = new Set<() => void>();
 function muda(p: Partial<Estado>) {
@@ -87,6 +87,8 @@ async function guardaCurso(curso: EmCurso | null) {
 }
 export async function ajustar(p: Partial<Ajustes>) {
   const ajustes = { ...estado.ajustes, ...p };
+  // Lembra qual loja ela escolheu, para ligar o disfarce com um toque.
+  if (p.disfarce && p.disfarce !== 'nenhum') ajustes.loja = p.disfarce;
   muda({ ajustes });
   await comum.gravar('ajustes', ajustes);
 }

@@ -12,6 +12,7 @@ const ITENS: [Href, string, string][] = [
   ['/area/registros', 'Registros', 'O que aconteceu, com data, lugar e áudio'],
   ['/area/historico', 'Histórico', 'Os pedidos de ajuda que você já fez'],
   ['/area/pins', 'Trocar os PINs', 'O normal e o de coação'],
+  ['/tutorial', 'Treinar de novo', 'O tutorial, sem avisar ninguém'],
   ['/area/ajustes', 'Disfarce e tempo', 'O que aparece e de quanto em quanto tempo confirmar'],
 ];
 export default function Central() {

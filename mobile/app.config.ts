@@ -1,8 +1,8 @@
 import type { ExpoConfig } from 'expo/config';
 
 // O nome e o ícone na tela do celular são escolhidos na hora de gerar o instalador:
-// EXPO_PUBLIC_DISFARCE=doces | restaurante | nenhum
-const disfarce = process.env.EXPO_PUBLIC_DISFARCE ?? 'doces';
+// EXPO_PUBLIC_DISFARCE=nenhum | doces | restaurante
+const disfarce = process.env.EXPO_PUBLIC_DISFARCE ?? 'nenhum';
 const cara = {
   doces: { nome: 'Dona Nina', icone: 'doces', cor: '#F9C4D6' },
   restaurante: { nome: 'Cantina', icone: 'restaurante', cor: '#FFD9A8' },

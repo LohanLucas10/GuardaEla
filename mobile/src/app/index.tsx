@@ -102,24 +102,30 @@ function Direto() {
   const { ajustes } = useEstado();
   const [dica, setDica] = useState(false);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.corFundo, padding: 20, gap: 16 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <T forte tam={24} accessibilityRole="header">GuardaEla</T>
-        <Botao tipo="texto" texto="Configurar" aoTocar={() => router.push('/perfil')} />
-      </View>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/endereco')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: LINHA, padding: 14 }}>
-        <Icone nome="pino" cor={t.cor} />
-        <View style={{ flex: 1 }}>
-          <T suave tam={13}>Indo para</T>
-          <T forte linhas={1}>{ajustes.destino?.label ?? 'Sem destino'}</T>
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.corFundo }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20, gap: 16 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <T forte tam={24} accessibilityRole="header">GuardaEla</T>
+          <Botao tipo="texto" texto="Configurar" aoTocar={() => router.push('/perfil')} />
         </View>
-        <Icone nome="frente" cor={SUAVE} tam={20} />
-      </Pressable>
-      <View style={{ flex: 1, justifyContent: 'center', gap: 20 }}>
-        <Segura redondo texto="Pedir ajuda" segurando="Continue segurando" aoCompletar={() => void iniciar()} aoSoltar={() => setDica(true)} />
-        <T suave style={{ textAlign: 'center' }}>{dica ? 'Você soltou antes, nada foi enviado' : 'Segure por dois segundos para avisar seus contatos'}</T>
-      </View>
-      <T suave tam={15} style={{ textAlign: 'center' }}>Em risco imediato, ligue 190 ou 180</T>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/endereco')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: LINHA, padding: 14 }}>
+          <Icone nome="pino" cor={t.cor} />
+          <View style={{ flex: 1 }}>
+            <T suave tam={13}>Indo para</T>
+            <T forte linhas={1}>{ajustes.destino?.label ?? 'Sem destino'}</T>
+          </View>
+          <Icone nome="frente" cor={SUAVE} tam={20} />
+        </Pressable>
+        <View style={{ flex: 1, justifyContent: 'center', gap: 20, paddingVertical: 20 }}>
+          <Segura redondo texto="Pedir ajuda" segurando="Continue segurando" aoCompletar={() => void iniciar()} aoSoltar={() => setDica(true)} />
+          <T suave style={{ textAlign: 'center' }}>{dica ? 'Você soltou antes, nada foi enviado' : 'Segure por dois segundos para avisar seus contatos'}</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Botao tipo="leve" style={{ flex: 1, paddingHorizontal: 8 }} texto="Como funciona" aoTocar={() => router.push('/tutorial')} />
+          <Botao tipo="leve" style={{ flex: 1, paddingHorizontal: 8 }} texto="Disfarçar" aoTocar={() => router.push('/disfarcar')} />
+        </View>
+        <T suave tam={15} style={{ textAlign: 'center' }}>Em risco imediato, ligue 190 ou 180</T>
+      </ScrollView>
     </SafeAreaView>
   );
 }

@@ -42,6 +42,8 @@ export default function Raiz() {
             <Stack.Screen name="perfil" />
             <Stack.Screen name="endereco" />
             <Stack.Screen name="area" />
+            <Stack.Screen name="tutorial" />
+            <Stack.Screen name="disfarcar" />
           </Stack.Protected>
           <Stack.Protected guard={ocupada}>
             <Stack.Screen name="pedido" options={{ gestureEnabled: false }} />
