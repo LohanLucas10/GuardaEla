@@ -12,10 +12,9 @@ concurrency:
 
 jobs:
   instalador:
-    runs-on: xcode-27
+    runs-on: macos-26
     strategy:
       fail-fast: false
-      max-parallel: 1  # poucas máquinas com Xcode 27 no plano gratuito
       matrix:
         include:
           - { nome: normal, disfarce: nenhum }

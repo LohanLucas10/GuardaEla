@@ -44,7 +44,7 @@ export default function Perfil() {
           </>
         ) : null}
         <View style={[e.caixa, { gap: 14 }]}>
-          <Campo rotulo={t.loja ? 'Cupom de desconto' : 'Seu PIN'} value={cupom} onChangeText={(v) => { setCupom(v); setErro(null); }} autoCapitalize="characters" autoCorrect={false} autoComplete="off" secureTextEntry={!t.loja} onSubmitEditing={() => void usar()} />
+          <Campo rotulo={t.loja ? 'Cupom de desconto' : 'Seu PIN'} value={cupom} onChangeText={(v) => { setCupom(v); setErro(null); }} autoCapitalize="characters" autoCorrect={false} autoComplete="one-time-code" secureTextEntry={!t.loja} onSubmitEditing={() => void usar()} />
           {erro ? <T accessibilityRole="alert" style={{ color: GRAVE }}>{erro}</T> : null}
           <Botao texto={t.loja ? 'Usar cupom' : 'Abrir'} aoTocar={() => void usar()} ocupado={vai} desligado={!cupom.trim()} />
         </View>

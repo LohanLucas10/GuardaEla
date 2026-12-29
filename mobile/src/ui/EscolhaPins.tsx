@@ -5,6 +5,9 @@ import { salvarPins, useEstado } from '../lib/estado';
 import { GRAVE } from '../lib/tema';
 import { Botao, Campo, T } from './base';
 
+// Campo de código, e não de senha: senão o iPhone oferece guardar o PIN de coação no chaveiro.
+const CODIGO = 'one-time-code';
+
 export function EscolhaPins({ aoSalvar }: { aoSalvar: () => void }) {
   const { sessao } = useEstado();
   const [senha, setSenha] = useState('');
@@ -30,9 +33,9 @@ export function EscolhaPins({ aoSalvar }: { aoSalvar: () => void }) {
   };
   return (
     <View style={{ gap: 18 }}>
-      <Campo rotulo="PIN normal" value={pin} onChangeText={(v) => setPin(so(v))} keyboardType="number-pad" secureTextEntry autoComplete="off" ajuda="Encerra de verdade e avisa que você está bem" />
-      <Campo rotulo="PIN de coação" value={coacao} onChangeText={(v) => setCoacao(so(v))} keyboardType="number-pad" secureTextEntry autoComplete="off" ajuda="Se alguém te obrigar a encerrar, use este. A tela mostra que acabou, mas seus contatos recebem um aviso urgente e continuam vendo onde você está" />
-      {sessao?.demo ? null : <Campo rotulo="Senha da sua conta" value={senha} onChangeText={setSenha} secureTextEntry autoCapitalize="none" autoComplete="current-password" />}
+      <Campo rotulo="PIN normal" value={pin} onChangeText={(v) => setPin(so(v))} keyboardType="number-pad" secureTextEntry autoComplete={CODIGO} ajuda="Encerra de verdade e avisa que você está bem" />
+      <Campo rotulo="PIN de coação" value={coacao} onChangeText={(v) => setCoacao(so(v))} keyboardType="number-pad" secureTextEntry autoComplete={CODIGO} ajuda="Se alguém te obrigar a encerrar, use este. A tela mostra que acabou, mas seus contatos recebem um aviso urgente e continuam vendo onde você está" />
+      {sessao?.demo ? null : <Campo rotulo="Senha da sua conta" value={senha} onChangeText={setSenha} secureTextEntry autoCapitalize="none" autoComplete={CODIGO} />}
       {erro ? <T accessibilityRole="alert" style={{ color: GRAVE }}>{erro}</T> : null}
       <Botao texto="Guardar os PINs" aoTocar={() => void salvar()} ocupado={vai} />
     </View>

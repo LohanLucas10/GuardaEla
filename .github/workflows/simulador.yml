@@ -11,10 +11,7 @@ concurrency:
 
 jobs:
   simulador:
-    strategy:
-      fail-fast: false
-      matrix: { maquina: [macos-26, xcode-27] }
-    runs-on: ${{ matrix.maquina }}
+    runs-on: macos-26
     env: { TESTE_LOCAL: "1" }
     defaults: { run: { working-directory: mobile } }
     steps:
@@ -51,4 +48,4 @@ jobs:
         run: mkdir -p saida; cp /tmp/servidor.txt saida/ || true; cp -r ~/.maestro/tests saida/maestro || true
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "simulador-${{ matrix.maquina }}", path: mobile/saida }
+        with: { name: simulador, path: mobile/saida }

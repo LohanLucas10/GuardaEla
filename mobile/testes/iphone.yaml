@@ -42,6 +42,7 @@ appId: com.guardaela.app
 - tapOn: "Permitir localização"
 - tapOn: { text: "Allow While Using App|Permitir Durante o Uso do App", optional: true }
 - tapOn: { text: "Change to Always Allow|Alterar para Permitir Sempre", optional: true }
+- takeScreenshot: saida/3_localizacao
 - tapOn: "Permitir notificações"
 - tapOn: { text: "Allow|Permitir", optional: true }
 - takeScreenshot: saida/3_permissoes
