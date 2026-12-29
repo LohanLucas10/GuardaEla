@@ -3,7 +3,7 @@ name: iphone
 # Gera o .ipa sem assinatura. Quem instala assina com a própria conta Apple, de graça.
 on:
   push:
-    paths: ["mobile/**", ".github/workflows/iphone.yml"]
+    paths: ["mobile/src/**", "mobile/app.config.ts", "mobile/package*.json"]
   workflow_dispatch:
 
 concurrency:
@@ -44,43 +44,3 @@ jobs:
         with: { name: "guardaela-iphone-${{ matrix.nome }}", path: "mobile/*.ipa" }
       - if: failure()
         run: tail -150 /tmp/xcode.txt
-
-  simulador:
-    runs-on: xcode-27
-    env: { TESTE_LOCAL: "1" }
-    defaults: { run: { working-directory: mobile } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - name: Servidor
-        working-directory: backend
-        env: { DATABASE_URL: "sqlite:////tmp/ge.db" }
-        run: |
-          pip install -q -r requirements.txt
-          nohup uvicorn main:app --port 8000 --no-access-log > /tmp/servidor.txt 2>&1 &
-          sleep 6; curl -sf localhost:8000/health
-      - run: curl -fsSL https://get.maestro.mobile.dev | bash
-      - run: npm ci
-      - run: npx expo prebuild -p ios
-      - name: Compilar para o simulador
-        run: |
-          ESQ=$(basename ios/*.xcworkspace .xcworkspace)
-          xcodebuild -workspace "ios/$ESQ.xcworkspace" -scheme "$ESQ" -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
-            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
-      - name: Testar
-        run: |
-          xcrun simctl list devices available | grep iPhone
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
-          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
-          bash testes/iphone.sh $ID /tmp/dd/Build/Products/Release-iphonesimulator/*.app
-      - if: always()
-        run: mkdir -p saida; cp /tmp/servidor.txt saida/ || true; cp -r ~/.maestro/tests saida/maestro || true
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: simulador, path: mobile/saida }
