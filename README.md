@@ -6,7 +6,7 @@ O app abre num painel de emergência comum. Se ela achar que alguém pode mexer 
 
 <img src="docs/telas.webp" width="100%" alt="Quatro telas: o painel normal, o app disfarçado de doceria, o pedido em andamento com mapa e a página que o contato vê quando ela usa o PIN de coação.">
 
-> **Em teste.** O projeto ainda não tem hospedagem definitiva nem passou por uso de verdade, então não conte com ele para se proteger. Em risco imediato ligue **190**, e para orientação ligue **180**.
+> **Em teste.** Está no ar em [guardaela.lohanborges80.workers.dev](https://guardaela.lohanborges80.workers.dev) para teste, mas ainda não passou por uso de verdade, então não conte com ele para se proteger. Em risco imediato ligue **190**, e para orientação ligue **180**.
 
 > **In English:** a personal safety app with an optional food delivery disguise. Holding a button alerts up to five trusted contacts with a live map. It has a duress PIN that fakes the end of the alert, real street routing to notice when she is being taken somewhere else, and an offline queue. FastAPI, SQLAlchemy and React Native (Expo), with tests on SQLite and PostgreSQL.
 
@@ -48,6 +48,22 @@ Os avisos automáticos e gratuitos saem por um robô do Telegram. Fale com o [@B
 
 Quem usou uma versão anterior precisa apagar o `guardaela.db`, porque as tabelas mudaram e ainda não há migração.
 
+## Colocar no ar de graça
+
+O mesmo código roda no plano gratuito da Cloudflare, na pasta [`backend/nuvem`](backend/nuvem). O servidor inteiro mora num Durable Object, com o SQLite dentro dele, e enquanto existe um pedido de ajuda aberto um alarme acorda o objeto a cada 30 segundos para ver quem não confirmou. Era isso que uma hospedagem gratuita que dorme não faria.
+
+Lá não existem threads, e uma conexão TLS feita pelo Python estourava o tempo de processamento. Por isso o [`entrada.py`](backend/nuvem/entrada.py) roda tudo no mesmo lugar e o [`rede.py`](backend/nuvem/rede.py) faz o httpx sair pelo `fetch` da plataforma.
+
+```bash
+cd mobile && npx expo export -p web && cd ../backend/nuvem
+bash monta.sh
+uv run pywrangler deploy
+npx wrangler secret put JWT_SECRET            # um texto aleatório longo, só na primeira vez
+npx wrangler deploy -c porta/wrangler.jsonc   # o app e a página do contato
+```
+
+Para ligar os avisos, ponha o `TELEGRAM_BOT_TOKEN` como segredo do `guardaela-servidor`. O nome do robô e a ligação com o Telegram ele resolve sozinho.
+
 ## Rodar o app
 
 ```bash
@@ -56,7 +72,9 @@ npm install
 npx expo start --web    # a demonstração funciona sem servidor
 ```
 
-O instalador Android sai pronto da aba **Actions**, em três versões: a normal, com o nome GuardaEla, e duas em que até o nome e o ícone na tela do celular são de doceria ou de cantina. A localização com a tela bloqueada só funciona no app instalado, não no Expo Go.
+O instalador Android sai pronto da aba **Actions**, em três versões: a normal, com o nome GuardaEla, e duas em que até o nome e o ícone na tela do celular são de doceria ou de cantina. A localização com a tela bloqueada só funciona no app instalado, não no Expo Go nem no navegador.
+
+O do iPhone sai do mesmo lugar, no fluxo **iphone**, como um `.ipa` sem assinatura. Para instalar no seu aparelho sem pagar a conta de desenvolvedor, use o [Sideloadly](https://sideloadly.io) com o seu Apple ID. A Apple faz esse tipo de instalação valer por 7 dias, depois é só repetir.
 
 ## O que vai para fora
 
@@ -64,6 +82,6 @@ Ao encerrar com o PIN normal, o servidor apaga o trajeto, a rota e o destino. Du
 
 ## O que ainda falta
 
-Hospedagem que não durma, porque é o servidor que percebe quando ela para de responder. Migração de banco. Mensagem automática no WhatsApp, que é paga. iPhone, que precisa de conta de desenvolvedor da Apple. E um disfarce resiste a uma olhada, não a alguém que examine o aparelho a fundo.
+Migração de banco. Mensagem automática no WhatsApp, que é paga. iPhone na App Store, que precisa de conta de desenvolvedor paga. E um disfarce resiste a uma olhada, não a alguém que examine o aparelho a fundo.
 
 Mapa © colaboradores do OpenStreetMap, OpenMapTiles e OpenFreeMap. MapLibre GL JS, licença BSD.
