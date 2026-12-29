@@ -3,7 +3,7 @@ name: iphone
 # Gera o .ipa sem assinatura. Quem instala assina com a própria conta Apple, de graça.
 on:
   push:
-    paths: ["mobile/src/**", "mobile/app.config.ts", "mobile/package*.json"]
+    paths: ["mobile/src/**", "mobile/app.config.ts", "mobile/package*.json", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   instalador:
-    runs-on: macos-26
+    runs-on: macos-26-intel  # os Macs arm64 do GitHub vivem com fila
     strategy:
       fail-fast: false
       matrix:

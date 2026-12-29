@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   simulador:
-    runs-on: macos-26
+    runs-on: macos-26-intel  # os Macs arm64 do GitHub vivem com fila
     env: { TESTE_LOCAL: "1" }
     defaults: { run: { working-directory: mobile } }
     steps:
@@ -37,7 +37,7 @@ jobs:
           ESQ=$(basename ios/*.xcworkspace .xcworkspace)
           xcodebuild -workspace "ios/$ESQ.xcworkspace" -scheme "$ESQ" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
-            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
+            ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
       - name: Testar
         run: |
           xcrun simctl list devices available | grep iPhone
