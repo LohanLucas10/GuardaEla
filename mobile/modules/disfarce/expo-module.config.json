@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["DisfarceModule"] },
+  "android": { "modules": ["com.guardaela.disfarce.DisfarceModule"] }
+}

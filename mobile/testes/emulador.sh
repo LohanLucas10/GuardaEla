@@ -10,6 +10,16 @@ adb emu geo fix -43.1786 -22.9651
 adb shell settings put global hide_error_dialogs 1; sleep 20
 adb install -r $1 || exit 1
 ~/.maestro/bin/maestro test testes/emulador.yaml || { foto falhou; adb logcat -d -t 400 > $S/log.txt; exit 1; }
+# O ícone e o nome na tela do celular trocam junto com o disfarce, sem fechar o app.
+icone(){ adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | grep guardaela | tr -d ' \r'; }
+P=$(adb shell pidof com.guardaela.app); icone
+~/.maestro/bin/maestro test testes/disfarce_liga.yaml || { foto falhou; adb logcat -d -t 400 > $S/log.txt; exit 1; }
+[ "$(icone)" = "com.guardaela.app/.Cara_restaurante" ] || { icone; echo "o ícone não trocou"; exit 1; }
+[ "$(adb shell pidof com.guardaela.app)" = "$P" ] || { echo "o app fechou ao trocar o ícone"; exit 1; }
+adb shell input keyevent KEYCODE_APP_SWITCH; sleep 2; foto d3_recentes; adb shell input keyevent KEYCODE_HOME
+adb shell input swipe 540 1900 540 500 300; sleep 2; foto d4_lista; adb shell input keyevent KEYCODE_HOME
+~/.maestro/bin/maestro test testes/disfarce_tira.yaml || { foto falhou; adb logcat -d -t 400 > $S/log.txt; exit 1; }
+[ "$(icone)" = "com.guardaela.app/.Cara_nenhum" ] || { icone; echo "o ícone não voltou"; exit 1; }
 # Segurar por dois segundos, que o toque longo do Maestro não alcança.
 foto 2_painel
 read X Y <<< $(adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | python3 -c "

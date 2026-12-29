@@ -1,0 +1,17 @@
+appId: com.guardaela.app
+---
+- tapOn: "Disfarçar"
+- extendedWaitUntil: { visible: "Disfarçar o app", timeout: 10000 }
+- tapOn: "Restaurante"
+- tapOn: "Disfarçar agora, sem treino"
+- waitForAnimationToEnd
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - takeScreenshot: saida/d0_aviso
+      - tapOn: { text: "OK", optional: true }
+- extendedWaitUntil: { visible: "Cantina Dona Nina", timeout: 10000 }
+- takeScreenshot: saida/d1_loja
+- pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: saida/d2_tela_do_celular

@@ -28,12 +28,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: normal, disfarce: nenhum, abi: arm64-v8a }
-          - { nome: doces, disfarce: doces, abi: arm64-v8a }
-          - { nome: restaurante, disfarce: restaurante, abi: arm64-v8a }
-          - { nome: teste, disfarce: nenhum, abi: x86_64, local: "1" }
+          - { nome: android, abi: arm64-v8a }
+          - { nome: teste, abi: x86_64, local: "1" }
     env:
-      EXPO_PUBLIC_DISFARCE: ${{ matrix.disfarce }}
       EXPO_PUBLIC_SERVIDOR: ${{ vars.SERVIDOR }}
       TESTE_LOCAL: ${{ matrix.local }}
     defaults: { run: { working-directory: mobile } }

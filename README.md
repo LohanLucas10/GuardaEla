@@ -2,7 +2,7 @@
 
 Ela segura um botão por dois segundos e até cinco pessoas de confiança recebem um aviso com um mapa ao vivo de onde ela está.
 
-O app abre num painel de emergência comum. Se ela achar que alguém pode mexer no celular, liga o disfarce e ele passa a parecer uma doceria ou um restaurante, onde "Fazer pedido" é o pedido de ajuda.
+O app abre num painel de emergência comum. Se ela achar que alguém pode mexer no celular, liga o disfarce e ele passa a parecer uma doceria ou um restaurante, inclusive no ícone, onde "Fazer pedido" é o pedido de ajuda.
 
 <img src="docs/telas.webp" width="100%" alt="Quatro telas: o painel normal, o app disfarçado de doceria, o pedido em andamento com mapa e a página que o contato vê quando ela usa o PIN de coação.">
 
@@ -13,6 +13,8 @@ O app abre num painel de emergência comum. Se ela achar que alguém pode mexer 
 ## O disfarce
 
 O disfarce é opcional e só serve se ela souber ler a tela, então cada texto da loja tem um sentido certo. O app tem um tutorial de treino, em que ela segura o botão e digita os dois PINs sem avisar ninguém, e ele aparece com as palavras da loja quando o disfarce é ligado.
+
+O ícone na tela do celular muda junto, sem instalar outra versão. No Android o nome também muda. No iPhone a Apple só deixa trocar o ícone, então o nome embaixo dele é sempre Nina, que serve para os dois casos. Isso fica em [`modules/disfarce`](mobile/modules/disfarce) e [`plugins/caras.js`](mobile/plugins/caras.js).
 
 | Na tela | De verdade |
 |---|---|

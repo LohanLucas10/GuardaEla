@@ -1,3 +1,4 @@
+import { TROCA } from '../lib/icone';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
@@ -35,6 +36,7 @@ export default function Preparo() {
         <EscolhaPins aoSalvar={() => setPasso(2)} />
       ) : passo === 2 ? (
         <>
+          {TROCA === 'nada' ? null : <T suave>Nas perguntas do celular ele se chama Nina. É de propósito, para não aparecer GuardaEla onde outra pessoa pode ler.</T>}
           <View style={e.caixa}>
             <T forte tam={18}>Localização</T>
             <T suave>Só é usada enquanto um pedido de ajuda estiver aberto, e continua com a tela bloqueada.</T>

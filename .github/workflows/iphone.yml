@@ -3,7 +3,7 @@ name: iphone
 # Gera o .ipa sem assinatura. Quem instala assina com a própria conta Apple, de graça.
 on:
   push:
-    paths: ["mobile/src/**", "mobile/app.config.ts", "mobile/package*.json", ".github/workflows/iphone.yml"]
+    paths: ["mobile/src/**", "mobile/modules/**", "mobile/plugins/**", "mobile/app.config.ts", "mobile/package*.json", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -13,14 +13,6 @@ concurrency:
 jobs:
   instalador:
     runs-on: macos-26-intel  # os Macs arm64 do GitHub vivem com fila
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { nome: normal, disfarce: nenhum }
-          - { nome: doces, disfarce: doces }
-          - { nome: restaurante, disfarce: restaurante }
-    env: { EXPO_PUBLIC_DISFARCE: "${{ matrix.disfarce }}" }
     defaults: { run: { working-directory: mobile } }
     steps:
       - uses: actions/checkout@v4
@@ -37,9 +29,9 @@ jobs:
       - name: Empacotar
         run: |
           mkdir -p /tmp/ipa/Payload && cp -R /tmp/dd/Build/Products/Release-iphoneos/*.app /tmp/ipa/Payload/
-          plutil -p /tmp/ipa/Payload/*.app/Info.plist | grep -E "Location|Background|MinimumOS|DisplayName|Identifier" -A2
-          (cd /tmp/ipa && zip -qry "$GITHUB_WORKSPACE/mobile/guardaela-iphone-${{ matrix.nome }}.ipa" Payload)
+          plutil -p /tmp/ipa/Payload/*.app/Info.plist | grep -E "Location|Background|MinimumOS|DisplayName|Identifier|AlternateIcons|doces|restaurante" -A2
+          (cd /tmp/ipa && zip -qry "$GITHUB_WORKSPACE/mobile/guardaela-iphone.ipa" Payload)
       - uses: actions/upload-artifact@v4
-        with: { name: "guardaela-iphone-${{ matrix.nome }}", path: "mobile/*.ipa" }
+        with: { name: "guardaela-iphone", path: "mobile/*.ipa" }
       - if: failure()
         run: tail -150 /tmp/xcode.txt

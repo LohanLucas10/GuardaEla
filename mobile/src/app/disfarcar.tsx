@@ -4,8 +4,15 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ajustar, useEstado } from '../lib/estado';
+import { TROCA } from '../lib/icone';
 import { LINHA, TEMAS } from '../lib/tema';
 import { Botao, Icone, T, Tela } from '../ui/base';
+
+const AVISO = {
+  tudo: 'O nome e o ícone na tela do celular mudam junto. O ícone pode sair do lugar, e aí ele fica na lista de aplicativos.',
+  icone: 'O ícone na tela do celular muda junto, e o iPhone mostra um aviso rápido dizendo que ele foi alterado. Troque quando ninguém estiver olhando.',
+  nada: 'Aqui no navegador só muda por dentro. O ícone muda no app instalado.',
+};
 
 /** Ligar é rápido, porque pode ser com pressa. Desligar pede o PIN. */
 export default function Disfarcar() {
@@ -20,6 +27,7 @@ export default function Disfarcar() {
     <Tela titulo="Disfarçar o app" aoVoltar={() => router.back()}
       pe={<><Botao cor={TEMAS[qual].cor} texto="Disfarçar e treinar" aoTocar={() => void liga(true)} /><Botao tipo="texto" texto="Disfarçar agora, sem treino" aoTocar={() => void liga(false)} /></>}>
       <T>O painel some e o app passa a parecer uma loja. Seus contatos, PINs e avisos continuam iguais.</T>
+      <T>{AVISO[TROCA]}</T>
       {(['doces', 'restaurante'] as const).map((k) => {
         const t = TEMAS[k];
         const on = qual === k;

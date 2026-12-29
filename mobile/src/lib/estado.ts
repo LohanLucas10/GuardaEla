@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { criarServidor, ErroApi, type Inicio, type Lugar, type Modo, type Pedido, type Ponto, type Servidor, type Usuaria } from './api';
 import { criarDemo } from './demo';
 import { comum, secreto } from './guardado';
+import { vestir } from './icone';
 import { agendarLembretes } from './lembretes';
 import * as gps from './localizacao';
 import { ROTA_DEMO } from './rotaDemo';
@@ -36,7 +37,7 @@ export type Estado = {
   destrancado: boolean;
 };
 
-const PADRAO: Ajustes = { disfarce: (process.env.EXPO_PUBLIC_DISFARCE as Disfarce) || 'nenhum', intervalo: 10, modo: 'foot', destino: null, salvos: [], preparado: false, loja: process.env.EXPO_PUBLIC_DISFARCE === 'restaurante' ? 'restaurante' : 'doces' };
+const PADRAO: Ajustes = { disfarce: 'nenhum', intervalo: 10, modo: 'foot', destino: null, salvos: [], preparado: false, loja: 'doces' };
 let estado: Estado = { pronto: false, sessao: null, ajustes: PADRAO, curso: null, silencioso: false, semRede: false, aqui: null, feito: [], destrancado: false };
 const ouvintes = new Set<() => void>();
 function muda(p: Partial<Estado>) {
@@ -67,6 +68,7 @@ export function carregar(): Promise<void> {
     const vale = sessao && !sessao.demo ? sessao : null;
     if (vale) liga(vale);
     muda({ pronto: true, sessao: vale, ajustes: { ...PADRAO, ...(vale ? ajustes : null) }, curso: vale ? curso : null, silencioso: !!(vale && silencioso) });
+    void vestir(estado.ajustes.disfarce);
     if (!vale) return;
     anima();
     if (curso || silencioso) await ligaGps();
@@ -91,6 +93,7 @@ export async function ajustar(p: Partial<Ajustes>) {
   if (p.disfarce && p.disfarce !== 'nenhum') ajustes.loja = p.disfarce;
   muda({ ajustes });
   await comum.gravar('ajustes', ajustes);
+  if (p.disfarce) await vestir(p.disfarce);
 }
 export const trancar = () => estado.destrancado && muda({ destrancado: false });
 export const destrancar = () => muda({ destrancado: true });
@@ -116,6 +119,7 @@ export async function sair() {
   await Promise.all([secreto.apagar('sessao'), secreto.apagar('pins'), secreto.apagar('pinFim'), comum.apagar('curso'), comum.apagar('fila'), comum.apagar('silencioso'), comum.apagar('ajustes')]);
   servidor = null;
   muda({ sessao: null, curso: null, silencioso: false, feito: [], ajustes: PADRAO, destrancado: false });
+  await vestir('nenhum');
 }
 
 const resumo = (sal: string, pin: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, sal + pin);

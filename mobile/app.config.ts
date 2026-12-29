@@ -1,22 +1,16 @@
 import type { ExpoConfig } from 'expo/config';
 
-// O nome e o ícone na tela do celular são escolhidos na hora de gerar o instalador:
-// EXPO_PUBLIC_DISFARCE=nenhum | doces | restaurante
-const disfarce = process.env.EXPO_PUBLIC_DISFARCE ?? 'nenhum';
-const cara = {
-  doces: { nome: 'Dona Nina', icone: 'doces', cor: '#F9C4D6' },
-  restaurante: { nome: 'Cantina', icone: 'restaurante', cor: '#FFD9A8' },
-  nenhum: { nome: 'GuardaEla', icone: 'guardaela', cor: '#C2185B' },
-}[disfarce as 'doces' | 'restaurante' | 'nenhum'];
-
+// É um app só. Quem troca o nome e o ícone junto com o disfarce é o plugins/caras.js com o modules/disfarce.
+// "Nina" é o nome que o sistema mostra onde não dá para trocar: nas configurações, nas
+// notificações do Android e embaixo do ícone no iPhone.
 const config: ExpoConfig = {
-  name: cara.nome,
+  name: 'Nina',
   slug: 'guardaela',
-  version: '0.2.0',
+  version: '0.3.0',
   scheme: 'guardaela',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
-  icon: `./assets/icones/${cara.icone}.png`,
+  icon: './assets/icones/guardaela.png',
   ios: {
     supportsTablet: false,
     bundleIdentifier: 'com.guardaela.app',
@@ -24,8 +18,9 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.guardaela.app',
-    versionCode: 2,
-    adaptiveIcon: { foregroundImage: `./assets/icones/${cara.icone}-frente.png`, backgroundColor: cara.cor },
+    icon: './assets/icones/doces.png',
+    versionCode: 3,
+    adaptiveIcon: { foregroundImage: './assets/icones/doces-frente.png', backgroundColor: '#F9C4D6' },
     allowBackup: false,
     permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'POST_NOTIFICATIONS'],
     blockedPermissions: [
@@ -35,15 +30,16 @@ const config: ExpoConfig = {
       'android.permission.WRITE_EXTERNAL_STORAGE',
     ],
   },
-  web: { bundler: 'metro', output: 'single', favicon: `./assets/icones/${cara.icone}.png` },
+  web: { bundler: 'metro', output: 'single', name: 'GuardaEla', favicon: './assets/icones/guardaela.png' },
   plugins: [
+    './plugins/caras.js',
     ['expo-router', { root: 'src/app', asyncRoutes: false }],
     ['expo-secure-store', { configureAndroidBackup: true }],
     // Só o teste no emulador fala com servidor sem https.
     ...(process.env.TESTE_LOCAL ? ([['expo-build-properties', { android: { usesCleartextTraffic: true } }]] as [string, object][]) : []),
     'expo-image',
     'expo-status-bar',
-    ['expo-notifications', { icon: './assets/icones/aviso.png', color: cara.cor }],
+    ['expo-notifications', { icon: './assets/icones/aviso.png', color: '#E0447C' }],
     [
       'expo-location',
       {

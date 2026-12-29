@@ -70,5 +70,7 @@ appId: com.guardaela.app
 - tapOn: "Abrir o app"
 - extendedWaitUntil: { visible: "Como funciona", timeout: 10000 }
 - takeScreenshot: saida/5_painel
+- runFlow: disfarce_liga.yaml
+- runFlow: disfarce_tira.yaml
 - longPressOn: "Pedir ajuda"
 - extendedWaitUntil: { visible: "Encerrar", timeout: 20000 }

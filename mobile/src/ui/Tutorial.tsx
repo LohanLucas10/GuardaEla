@@ -130,7 +130,7 @@ export function Tutorial({ aoTerminar, aoSair, fim = 'Terminar' }: { aoTerminar:
           chave: 'disfarce', titulo: 'O disfarce, se um dia precisar',
           corpo: (
             <>
-              <T>Este é o painel normal. Se você achar que alguém pode olhar o seu celular, toque em "Disfarçar" e o app passa a parecer uma doceria ou um restaurante.</T>
+              <T>Este é o painel normal. Se você achar que alguém pode olhar o seu celular, toque em "Disfarçar" e o app passa a parecer uma doceria ou um restaurante, por dentro e no ícone.</T>
               <T>Os botões continuam fazendo a mesma coisa, só mudam de nome. Quando você ligar pela primeira vez, este tutorial aparece de novo com as palavras da loja.</T>
             </>
           ),
@@ -140,7 +140,7 @@ export function Tutorial({ aoTerminar, aoSair, fim = 'Terminar' }: { aoTerminar:
       corpo: (
         <>
           <T>Sem internet, o aviso espera. Sem bateria, seus contatos ficam com a última posição e são avisados quando você não responder.</T>
-          <T>{t.loja ? 'O disfarce aguenta uma olhada rápida, não alguém que examine o aparelho com calma. O nome e o ícone na tela do celular também não mudam por aqui.' : 'Ele não chama a polícia sozinho. Quem liga para o 190 é você ou os seus contatos.'}</T>
+          <T>{t.loja ? 'O disfarce aguenta uma olhada rápida, não alguém que examine o aparelho com calma. Nas configurações do celular ele aparece como Nina.' : 'Ele não chama a polícia sozinho. Quem liga para o 190 é você ou os seus contatos.'}</T>
           <T forte>Combine com cada contato o que fazer quando o aviso chegar, e mande um teste para todos.</T>
           <T suave>Emergência, 190. Central de Atendimento à Mulher, 180.</T>
         </>
