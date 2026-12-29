@@ -19,6 +19,7 @@ def _out(contact: TrustedContact) -> ContactOut:
         phone=contact.phone,
         email=contact.email,
         priority_order=contact.priority_order,
+        email_ready=bool(contact.email and get_settings().smtp_host),
         telegram_linked=contact.telegram_chat_id is not None,
         telegram_invite_url=telegram.invite_url(contact),
     )

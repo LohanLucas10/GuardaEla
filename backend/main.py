@@ -19,7 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from config import get_settings
 from rate_limit import limiter
 from database import SessionLocal, init_db
-from routers import alerts, contacts, emergency, evidence, location, me, places
+from routers import alerts, contacts, emergency, evidence, location, me, places, telegram_hook
 from routers import auth as auth_router
 from services import telegram
 from services.escalation import sweep_missed_checkpoints
@@ -117,9 +117,11 @@ app.include_router(alerts.router)
 app.include_router(evidence.router)
 app.include_router(me.router)
 app.include_router(places.router)
+app.include_router(telegram_hook.router)
 
 STATIC_DIR = Path(__file__).parent / "static"
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if STATIC_DIR.is_dir():  # na nuvem quem entrega estes arquivos é a porta de entrada
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/acompanhar/{token}", include_in_schema=False)

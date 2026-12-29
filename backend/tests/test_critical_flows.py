@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from database import SessionLocal
 from models import AlertDelivery, AlertDeliveryStatus, Checkpoint, EmergencyEvent, EvidenceRecord
-from services import notify
+from services import media, notify
 from services.escalation import sweep_missed_checkpoints
 
 
@@ -471,7 +471,7 @@ def test_upload_audio_for_owned_evidence_persists_file_and_metadata(
 
     assert stored is not None
     assert stored.audio_path is not None
-    path = Path(stored.audio_path)
+    path = media.store._path(stored.audio_path)
     assert path.exists()
     assert path.read_bytes() == b"audio-bytes"
     assert path.parent == Path(os.environ["MEDIA_ROOT"]) / "evidence" / "1"
@@ -522,9 +522,9 @@ def test_upload_audio_replaces_previous_file_and_metadata(client: TestClient) ->
     assert stored_second is not None
     assert stored_second.audio_path is not None
     assert stored_second.audio_path.endswith(".mp3")
-    assert Path(stored_second.audio_path).read_bytes() == b"second-audio"
+    assert media.store._path(stored_second.audio_path).read_bytes() == b"second-audio"
     assert old_path is not None
-    assert not Path(old_path).exists()
+    assert not media.store._path(old_path).exists()
 
 
 def test_get_uploaded_audio_returns_stream_for_owner(client: TestClient) -> None:
@@ -559,7 +559,7 @@ def test_delete_evidence_removes_remote_audio_file(client: TestClient) -> None:
         stored = db.get(EvidenceRecord, record["id"])
         assert stored is not None
         assert stored.audio_path is not None
-        audio_path = Path(stored.audio_path)
+        audio_path = media.store._path(stored.audio_path)
 
     assert audio_path.exists()
 

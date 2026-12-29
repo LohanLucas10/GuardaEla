@@ -1,0 +1,12 @@
+{
+  "name": "guardaela-servidor",
+  "main": "src/entrada.py",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["python_workers"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "ENDERECO": "https://guardaela.lohanborges80.workers.dev" },
+  // Segredos, no painel: JWT_SECRET (obrigatório) e TELEGRAM_BOT_TOKEN.
+  "durable_objects": { "bindings": [{ "name": "SERVIDOR", "class_name": "Servidor" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Servidor"] }]
+}

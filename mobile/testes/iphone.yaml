@@ -1,0 +1,62 @@
+appId: com.guardaela.app
+---
+- extendedWaitUntil: { visible: "Como te chamam", timeout: 90000 }
+- takeScreenshot: saida/1_entrar
+- tapOn: { text: "Como te chamam", index: 1 }
+- inputText: "Ana Souza"
+- pressKey: Enter
+- tapOn: { text: "E-mail", index: 1 }
+- inputText: "ana@example.com"
+- pressKey: Enter
+- tapOn: { text: "Senha", index: 1 }
+- inputText: "SenhaSegura1"
+- pressKey: Enter
+- scrollUntilVisible: { element: { text: "Servidor", index: 1 }, centerElement: true }
+- tapOn: { text: "Servidor", index: 1 }
+- inputText: "http://127.0.0.1:8000"
+- pressKey: Enter
+- scrollUntilVisible: { element: "Criar conta" }
+- tapOn: "Criar conta"
+- tapOn: { text: "Agora Não|Not Now", optional: true }
+- extendedWaitUntil: { visible: "Quem vai te ajudar", timeout: 30000 }
+- tapOn: { text: "Nome", index: 1 }
+- inputText: "Bia"
+- pressKey: Enter
+- tapOn: { text: "Telefone com DDD", index: 1 }
+- inputText: "21999999999"
+- tapOn: "Primeira pessoa"
+- scrollUntilVisible: { element: "Guardar contato" }
+- takeScreenshot: saida/2_contato
+- tapOn: "Guardar contato"
+- extendedWaitUntil: { visible: "Ainda não recebe avisos", timeout: 15000 }
+- tapOn: "Continuar"
+- tapOn: { text: "PIN normal", index: 1 }
+- inputText: "1234"
+- tapOn: { text: "PIN de coação", index: 1 }
+- inputText: "4321"
+- tapOn: { text: "Senha da sua conta", index: 1 }
+- inputText: "SenhaSegura1"
+- pressKey: Enter
+- tapOn: "Guardar os PINs"
+- extendedWaitUntil: { visible: "Permissões", timeout: 15000 }
+- tapOn: "Permitir localização"
+- tapOn: { text: "Allow While Using App|Permitir Durante o Uso do App", optional: true }
+- tapOn: { text: "Change to Always Allow|Alterar para Permitir Sempre", optional: true }
+- tapOn: "Permitir notificações"
+- tapOn: { text: "Allow|Permitir", optional: true }
+- takeScreenshot: saida/3_permissoes
+- tapOn: "Continuar"
+- tapOn: "Continuar"
+- extendedWaitUntil: { visible: "Treino, 1 de 7", timeout: 10000 }
+- takeScreenshot: saida/4_treino
+- tapOn: "Pular este treino"
+- tapOn: "Continuar"
+- tapOn: "Pular este treino"
+- tapOn: "Pular este treino"
+- tapOn: "Pular este treino"
+- tapOn: "Continuar"
+- tapOn: "Abrir o app"
+- extendedWaitUntil: { visible: "Como funciona", timeout: 10000 }
+- takeScreenshot: saida/5_painel
+- longPressOn: "Pedir ajuda"
+- extendedWaitUntil: { visible: "Encerrar", timeout: 20000 }

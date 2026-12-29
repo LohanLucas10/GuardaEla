@@ -1,0 +1,18 @@
+[project]
+name = "guardaela-servidor"
+version = "0.2.0"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "sqlalchemy>=2.0,<2.1",
+    "pydantic[email]>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+    "python-multipart>=0.0.9",
+    "httpx",
+    "PyJWT>=2.8,<3",
+    "bcrypt>=4.0,<6",
+    "slowapi>=0.1.9,<0.2",
+]
+
+[dependency-groups]
+dev = ["workers-py", "workers-runtime-sdk"]

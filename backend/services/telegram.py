@@ -5,6 +5,8 @@ aperta Iniciar. É isso que liga a conversa dele ao cadastro.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import secrets
 import threading
@@ -94,6 +96,28 @@ def handle_update(update: dict) -> None:
         else:
             reply = "Eu só mando avisos. Em risco imediato, ligue 190 ou 180."
     send(chat_id, reply)
+
+
+def webhook_secret() -> str:
+    settings = get_settings()
+    return hmac.new(
+        settings.jwt_secret.encode(), b"telegram:" + settings.telegram_bot_token.encode(), hashlib.sha256
+    ).hexdigest()
+
+
+def connect_webhook() -> str:
+    """Pede ao Telegram para chamar o servidor, e descobre o nome do robô."""
+    base = get_settings().public_base_url.rstrip("/")
+    name = _call("getMe", {})["result"]["username"]
+    _call(
+        "setWebhook",
+        {
+            "url": f"{base}/telegram/webhook",
+            "secret_token": webhook_secret(),
+            "allowed_updates": ["message"],
+        },
+    )
+    return name
 
 
 def poll_forever(stop: threading.Event) -> None:

@@ -107,6 +107,7 @@ class ContactOut(SecureBaseModel):
     phone: str
     email: EmailStr | None
     priority_order: int
+    email_ready: bool = False
     telegram_linked: bool = False
     telegram_invite_url: str | None = None
 

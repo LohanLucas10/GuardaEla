@@ -2,13 +2,14 @@ import re
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import select
 
 from config import get_settings
 from models import EmergencyEvent, EvidenceRecord
 from schemas import EvidenceCreate, EvidenceOut
 from security import CurrentUser, DbSession
+from services import media
 
 router = APIRouter(prefix="/evidence", tags=["evidence"])
 
@@ -40,14 +41,6 @@ def _safe_extension(filename: str | None, mime: str | None) -> str:
         if _EXT_RE.match(guess):
             return guess
     return "m4a"
-
-
-def _safe_media_path(path_value: str) -> Path:
-    media_root = Path(get_settings().media_root).resolve()
-    path = Path(path_value).resolve()
-    if path != media_root and media_root not in path.parents:
-        raise HTTPException(status_code=404, detail="Audio nao encontrado.")
-    return path
 
 
 @router.get("", response_model=list[EvidenceOut])
@@ -100,28 +93,32 @@ def delete_evidence(record_id: int, user: CurrentUser, db: DbSession) -> None:
     if record is None or record.user_id != user.id:
         raise HTTPException(status_code=404, detail="Registro nao encontrado.")
     if record.audio_path:
-        _safe_media_path(record.audio_path).unlink(missing_ok=True)
+        media.store.delete(record.audio_path)
     db.delete(record)
     db.commit()
 
 
 @router.get("/{record_id}/audio")
-def get_evidence_audio(record_id: int, user: CurrentUser, db: DbSession) -> FileResponse:
+def get_evidence_audio(record_id: int, user: CurrentUser, db: DbSession) -> Response:
     record = db.get(EvidenceRecord, record_id)
     if record is None or record.user_id != user.id:
         raise HTTPException(status_code=404, detail="Registro nao encontrado.")
     if not record.audio_path:
         raise HTTPException(status_code=404, detail="Audio nao encontrado.")
 
-    path = _safe_media_path(record.audio_path)
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="Audio nao encontrado.")
+    try:
+        data = media.store.read(record.audio_path)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Audio nao encontrado.") from None
 
-    return FileResponse(
-        path=path,
+    return Response(
+        content=data,
         media_type=record.audio_mime or "application/octet-stream",
-        filename=path.name,
-        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        headers={
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": f'attachment; filename="{Path(record.audio_path).name}"',
+        },
     )
 
 
@@ -155,16 +152,14 @@ async def upload_evidence_audio(
         raise HTTPException(status_code=400, detail="Formato de arquivo nao permitido.")
 
     ext = _safe_extension(upload.filename, mime)
-    target_dir = Path(settings.media_root) / "evidence" / str(user.id)
-    target_dir.mkdir(parents=True, exist_ok=True)
-    target = target_dir / f"{record.id}.{ext}"
+    target = f"evidence/{user.id}/{record.id}.{ext}"
 
-    if record.audio_path and record.audio_path != str(target):
-        _safe_media_path(record.audio_path).unlink(missing_ok=True)
+    if record.audio_path and record.audio_path != target:
+        media.store.delete(record.audio_path)
 
-    target.write_bytes(payload)
+    media.store.save(target, payload)
 
-    record.audio_path = str(target)
+    record.audio_path = target
     record.audio_size_bytes = len(payload)
     record.audio_mime = mime
     record.has_audio = True

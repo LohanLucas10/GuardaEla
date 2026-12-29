@@ -1,0 +1,9 @@
+src/
+publico/
+python_modules/
+.venv*/
+.wrangler/
+pylock.toml
+uv.lock
+node_modules/
+.dev.vars

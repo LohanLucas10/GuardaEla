@@ -60,6 +60,8 @@ class Settings(BaseSettings):
 
     allowed_origins: list[str] = ["*"]
     trusted_hosts: list[str] = ["*"]
+    # Cabeçalho com o IP de quem chamou, só quando há um proxy de confiança na frente.
+    client_ip_header: str = ""
 
     @model_validator(mode="after")
     def validate_security_defaults(self) -> "Settings":

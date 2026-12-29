@@ -1,0 +1,14 @@
+{
+  "name": "guardaela",
+  "main": "porta.js",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "../publico",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/auth/*", "/contacts*", "/emergency/*", "/location/*", "/alerts*", "/evidence*", "/me*", "/places/*", "/telegram/*", "/health", "/acompanhar/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SERVIDOR", "class_name": "Servidor", "script_name": "guardaela-servidor" }]
+  }
+}

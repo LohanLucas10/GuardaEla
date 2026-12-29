@@ -32,7 +32,7 @@ export function criarDemo(): Servidor {
     conferirPin: (p) => espera(p === pins?.pin ? 'ok' : p === pins?.coacao ? 'duress' : 'wrong'),
     contatos: () => espera([...contatos]),
     criarContato: (c) => {
-      const novo: Contato = { ...c, id: id++, priority_order: contatos.length + 1, telegram_linked: true, telegram_invite_url: null };
+      const novo: Contato = { ...c, id: id++, priority_order: contatos.length + 1, email_ready: !!c.email, telegram_linked: true, telegram_invite_url: null };
       contatos = [...contatos, novo];
       return espera(novo);
     },

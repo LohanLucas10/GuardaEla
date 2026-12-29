@@ -55,6 +55,7 @@ const config: ExpoConfig = {
     ],
     ['expo-audio', { microphonePermission: 'Para gravar áudios nos seus registros.' }],
   ],
-  extra: { servidor: process.env.EXPO_PUBLIC_SERVIDOR ?? '' },
+  // O teste no emulador digita o próprio servidor.
+  extra: { servidor: process.env.TESTE_LOCAL ? '' : process.env.EXPO_PUBLIC_SERVIDOR || 'https://guardaela.lohanborges80.workers.dev' },
 };
 export default config;

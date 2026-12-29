@@ -6,7 +6,6 @@ import logging
 import smtplib
 import ssl
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from email.message import EmailMessage
@@ -18,6 +17,7 @@ from sqlalchemy.orm import Session
 from config import get_settings
 from models import AlertDelivery, AlertDeliveryStatus, EmergencyEvent, TrustedContact, User
 from services import telegram
+from services.parallel import run_all
 
 logger = logging.getLogger("guardaela.notify")
 
@@ -120,7 +120,8 @@ def _channels(contact: TrustedContact) -> list[tuple[str, str]]:
     found = []
     if contact.telegram_chat_id and telegram.enabled():
         found.append(("telegram", contact.telegram_chat_id))
-    if contact.email:
+    # Sem servidor de e-mail e já com Telegram, tentar só encheria a tela de falhas.
+    if contact.email and (get_settings().smtp_host or not found):
         found.append(("email", contact.email))
     return found or [("none", "")]
 
@@ -143,8 +144,7 @@ def broadcast_alert(
         return []
     payload = build_payload(kind, user, event, extra)
     link = _link_for(kind.value, event)
-    with ThreadPoolExecutor(max_workers=min(10, len(jobs))) as pool:
-        errors = list(pool.map(lambda job: _attempt(job[1], job[2], payload, link), jobs))
+    errors = run_all(lambda job: _attempt(job[1], job[2], payload, link), jobs)
 
     deliveries = [
         AlertDelivery(

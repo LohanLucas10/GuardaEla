@@ -77,7 +77,7 @@ export function Tela({ titulo, aoVoltar, children, rolar = true, pe }: { titulo?
         </View>
       ) : null}
       {rolar ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={e.miolo}>{children}</ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets contentContainerStyle={e.miolo}>{children}</ScrollView>
       ) : (
         <View style={{ flex: 1 }}>{children}</View>
       )}

@@ -65,7 +65,7 @@ export function Contatos({ aoMudar }: { aoMudar?: (n: number) => void }) {
   return (
     <View style={{ gap: 14 }}>
       {lista?.map((c) => {
-        const sem = !c.telegram_linked && !c.email;
+        const sem = !c.telegram_linked && !c.email_ready;
         return (
           <View key={c.id} style={e.caixa}>
             <T forte tam={18}>{c.name}</T>
@@ -73,6 +73,7 @@ export function Contatos({ aoMudar }: { aoMudar?: (n: number) => void }) {
               {c.telegram_linked ? 'Recebe pelo Telegram' : sem ? 'Ainda não recebe avisos' : 'Por enquanto só recebe por e-mail'}
             </T>
             {!c.telegram_linked && c.telegram_invite_url ? <Botao texto="Mandar convite do Telegram" aoTocar={() => convidar(c)} /> : null}
+            {sem && !c.telegram_invite_url ? <T suave tam={15}>Os avisos deste servidor ainda não foram ligados. Por enquanto, use o botão do WhatsApp na hora do pedido.</T> : null}
             {teste[c.id] ? <T suave tam={15}>{teste[c.id]}</T> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {sem ? null : <Botao tipo="leve" style={{ flex: 1 }} texto="Testar" aoTocar={() => void testar(c)} />}

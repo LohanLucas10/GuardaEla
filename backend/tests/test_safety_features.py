@@ -211,7 +211,9 @@ def message(text: str, chat: int = 77) -> dict:
     return {"update_id": 1, "message": {"text": text, "chat": {"id": chat, "type": "private"}}}
 
 
-def test_contact_links_telegram_once_and_gets_the_alert(client: TestClient, ana: dict, sent: list) -> None:
+def test_contact_links_telegram_once_and_gets_the_alert(
+    client: TestClient, ana: dict, sent: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
     contact = client.get("/contacts", headers=ana).json()[0]
     code = contact["telegram_invite_url"].split("start=")[1]
     telegram.handle_update(message(f"/start {code}"))
@@ -223,6 +225,13 @@ def test_contact_links_telegram_once_and_gets_the_alert(client: TestClient, ana:
 
     sent.clear()
     start(client, ana)
+    assert {(channel, to) for channel, to, _ in sent} == {("telegram", "77")}  # sem SMTP, só o Telegram
+
+    monkeypatch.setattr(get_settings(), "smtp_host", "smtp.example.com")
+    assert client.get("/contacts", headers=ana).json()[0]["email_ready"] is True
+    contact = client.get("/contacts", headers=ana).json()[0]
+    sent.clear()
+    client.post(f"/contacts/{contact['id']}/test", headers=ana)
     assert {(channel, to) for channel, to, _ in sent} == {("telegram", "77"), ("email", "bia@example.com")}
 
     telegram.handle_update(message("/sair"))
@@ -296,3 +305,13 @@ def test_logs_never_show_request_urls() -> None:
     import logging
 
     assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+
+
+def test_webhook_only_accepts_the_agreed_secret(client: TestClient, ana: dict, sent: list) -> None:
+    code = client.get("/contacts", headers=ana).json()[0]["telegram_invite_url"].split("start=")[1]
+    body = message(f"/start {code}")
+    assert client.post("/telegram/webhook", json=body).status_code == 404
+    assert client.get("/contacts", headers=ana).json()[0]["telegram_linked"] is False
+    secret = {"X-Telegram-Bot-Api-Secret-Token": telegram.webhook_secret()}
+    assert client.post("/telegram/webhook", json=body, headers=secret).status_code == 200
+    assert client.get("/contacts", headers=ana).json()[0]["telegram_linked"] is True

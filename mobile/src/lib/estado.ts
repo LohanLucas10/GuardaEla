@@ -255,6 +255,7 @@ export async function tique() {
 
 // Fila das posições: sem internet elas esperam aqui e saem depois, com a hora certa.
 let fila: Ponto[] | null = null;
+let ultimoPonto = 0;
 async function mandaFila() {
   fila ??= (await comum.ler<Ponto[]>('fila')) ?? [];
   if (!estado.curso?.dados && !estado.silencioso) return;
@@ -281,8 +282,9 @@ gps.aoReceber(async (pontos) => {
   if (estado.sessao?.demo || (!estado.curso && !estado.silencioso)) return;
   fila ??= (await comum.ler<Ponto[]>('fila')) ?? [];
   const p = pontos[pontos.length - 1]!;
-  const antes = fila[fila.length - 1];
-  if (antes && Date.parse(p.recorded_at) - Date.parse(antes.recorded_at) < 8000) return;
+  // O iPhone ignora o intervalo pedido e manda uma posição por segundo.
+  if (Date.now() - ultimoPonto < 8000) return;
+  ultimoPonto = Date.now();
   fila.push(p);
   // Muito tempo sem rede: guarda o começo e o fim e ralia o meio.
   if (fila.length > 400) fila = fila.filter((_, i) => i % 2 === 0 || i > 350);

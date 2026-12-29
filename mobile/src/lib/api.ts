@@ -1,7 +1,7 @@
 export type Usuaria = { id: number; name: string; email: string };
 export type Contato = {
   id: number; name: string; phone: string; email: string | null; priority_order: number;
-  telegram_linked: boolean; telegram_invite_url: string | null;
+  email_ready: boolean; telegram_linked: boolean; telegram_invite_url: string | null;
 };
 export type Lugar = { label: string; detail: string; latitude: number; longitude: number };
 export type Modo = 'foot' | 'bike' | 'car';
