@@ -36,7 +36,7 @@ jobs:
           nohup uvicorn main:app --port 8000 --no-access-log > /tmp/servidor.txt 2>&1 &
           sleep 6; curl -sf localhost:8000/health
       - run: curl -fsSL https://get.maestro.mobile.dev | bash
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: pronto
         with:
           path: /tmp/GuardaEla.app
@@ -53,6 +53,9 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
             ONLY_ACTIVE_ARCH=YES ARCHS=${{ matrix.arq }} -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
           cp -R /tmp/dd/Build/Products/Release-iphonesimulator/*.app /tmp/GuardaEla.app
+      - uses: actions/cache/save@v4
+        if: steps.pronto.outputs.cache-hit != 'true'
+        with: { path: /tmp/GuardaEla.app, key: "${{ steps.pronto.outputs.cache-primary-key }}" }
       - name: Testar
         run: |
           xcrun simctl list devices available | grep iPhone
