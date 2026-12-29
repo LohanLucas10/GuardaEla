@@ -9,7 +9,7 @@ import { LINHA, TEMAS } from '../lib/tema';
 import { Botao, Icone, T, Tela } from '../ui/base';
 
 const AVISO = {
-  tudo: 'O nome e o ícone na tela do celular mudam junto. O ícone pode sair do lugar, e aí ele fica na lista de aplicativos.',
+  tudo: 'O nome e o ícone na tela do celular mudam assim que você sair do app. O ícone pode sair do lugar, e aí ele fica na lista de aplicativos.',
   icone: 'O ícone na tela do celular muda junto, e o iPhone mostra um aviso rápido dizendo que ele foi alterado. Troque quando ninguém estiver olhando.',
   nada: 'Aqui no navegador só muda por dentro. O ícone muda no app instalado.',
 };

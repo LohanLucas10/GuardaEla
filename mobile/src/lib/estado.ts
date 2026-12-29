@@ -68,7 +68,7 @@ export function carregar(): Promise<void> {
     const vale = sessao && !sessao.demo ? sessao : null;
     if (vale) liga(vale);
     muda({ pronto: true, sessao: vale, ajustes: { ...PADRAO, ...(vale ? ajustes : null) }, curso: vale ? curso : null, silencioso: !!(vale && silencioso) });
-    void vestir(estado.ajustes.disfarce);
+    void acertaIcone();
     if (!vale) return;
     anima();
     if (curso || silencioso) await ligaGps();
@@ -83,8 +83,12 @@ async function guardaSessao(sessao: Sessao) {
   muda({ sessao });
   await secreto.gravar('sessao', sessao);
 }
+const acertaIcone = () => vestir(estado.ajustes.disfarce, !!(estado.curso || estado.silencioso));
+
 async function guardaCurso(curso: EmCurso | null) {
+  const mudou = !!curso !== !!estado.curso;
   muda({ curso });
+  if (mudou) void acertaIcone();
   await (curso ? comum.gravar('curso', curso) : comum.apagar('curso'));
 }
 export async function ajustar(p: Partial<Ajustes>) {
@@ -93,7 +97,7 @@ export async function ajustar(p: Partial<Ajustes>) {
   if (p.disfarce && p.disfarce !== 'nenhum') ajustes.loja = p.disfarce;
   muda({ ajustes });
   await comum.gravar('ajustes', ajustes);
-  if (p.disfarce) await vestir(p.disfarce);
+  if (p.disfarce) await acertaIcone();
 }
 export const trancar = () => estado.destrancado && muda({ destrancado: false });
 export const destrancar = () => muda({ destrancado: true });
@@ -119,7 +123,7 @@ export async function sair() {
   await Promise.all([secreto.apagar('sessao'), secreto.apagar('pins'), secreto.apagar('pinFim'), comum.apagar('curso'), comum.apagar('fila'), comum.apagar('silencioso'), comum.apagar('ajustes')]);
   servidor = null;
   muda({ sessao: null, curso: null, silencioso: false, feito: [], ajustes: PADRAO, destrancado: false });
-  await vestir('nenhum');
+  await acertaIcone();
 }
 
 const resumo = (sal: string, pin: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, sal + pin);
@@ -192,6 +196,7 @@ export async function confirmar() {
 
 async function tudoAcabou() {
   muda({ silencioso: false, feito: [], semRede: false });
+  void acertaIcone();
   await Promise.all([gps.desligar(), guardaCurso(null), comum.apagar('silencioso'), comum.apagar('fila'), secreto.apagar('pinFim')]);
   await agendarLembretes(null, '', '');
 }

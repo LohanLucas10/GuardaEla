@@ -13,11 +13,13 @@ appId: com.guardaela.app
       - runFlow: { when: { platform: Android }, commands: [{ tapOn: "Cupom de desconto" }] }
       - inputText: "1234"
 - pressKey: Enter
-- extendedWaitUntil: { visible: "Disfarce e tempo", timeout: 15000 }
-- tapOn: "Disfarce e tempo"
-- extendedWaitUntil: { visible: "Painel normal", timeout: 10000 }
-- tapOn: "Painel normal"
+- extendedWaitUntil: { visible: "Disfarce e tempo.*", timeout: 15000 }
+- tapOn: "Disfarce e tempo.*"
+- extendedWaitUntil: { visible: "Painel normal.*", timeout: 10000 }
+- tapOn: "Painel normal.*"
 - waitForAnimationToEnd
 - tapOn: { text: "OK", optional: true }
+- pressKey: Home
+- waitForAnimationToEnd
 - launchApp: { stopApp: true }
 - extendedWaitUntil: { visible: "Como funciona", timeout: 60000 }

@@ -2,7 +2,8 @@ appId: com.guardaela.app
 ---
 - tapOn: "Disfarçar"
 - extendedWaitUntil: { visible: "Disfarçar o app", timeout: 10000 }
-- tapOn: "Restaurante"
+# No iPhone o cartão inteiro é um botão só, com o texto todo junto.
+- tapOn: ".*Restaurante.*"
 - tapOn: "Disfarçar agora, sem treino"
 - waitForAnimationToEnd
 - runFlow:

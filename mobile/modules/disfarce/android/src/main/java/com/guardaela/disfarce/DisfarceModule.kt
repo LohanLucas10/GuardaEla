@@ -2,10 +2,12 @@ package com.guardaela.disfarce
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -49,22 +51,44 @@ class DisfarceModule : Module() {
 
   private fun atual() = Cara.entries.firstOrNull { ligada(it) } ?: Cara.NENHUM
 
+  // O Android fecha o app se o atalho que o abriu for desligado com ele na tela.
+  // Por isso a escolha espera aqui até ela sair do app.
+  @Volatile private var espera: Cara? = null
+
+  private fun troca() {
+    val nova = espera ?: return
+    espera = null
+    // Liga a nova antes de desligar a outra: o app nunca fica sem ícone nenhum.
+    liga(nova, true)
+    Cara.entries.filter { it != nova }.forEach { liga(it, false) }
+  }
+
+  private val vigia = object : Application.ActivityLifecycleCallbacks {
+    override fun onActivityStarted(a: Activity) = recentes(a, espera ?: atual())
+    override fun onActivityStopped(a: Activity) { if (!a.isChangingConfigurations) troca() }
+    override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
+    override fun onActivityResumed(a: Activity) = Unit
+    override fun onActivityPaused(a: Activity) = Unit
+    override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
+    override fun onActivityDestroyed(a: Activity) = Unit
+  }
+
   override fun definition() = ModuleDefinition {
     Name("Disfarce")
 
+    OnCreate { (contexto as Application).registerActivityLifecycleCallbacks(vigia) }
+    OnDestroy { (contexto as Application).unregisterActivityLifecycleCallbacks(vigia) }
+
     AsyncFunction("vestir") { chave: String ->
       val nova = Cara.entries.first { it.chave == chave }
-      // Liga a nova antes de desligar a outra: o app nunca fica sem ícone nenhum.
-      liga(nova, true)
-      Cara.entries.filter { it != nova }.forEach { liga(it, false) }
+      espera = nova.takeIf { it != atual() }
       appContext.currentActivity?.let { tela -> tela.runOnUiThread { recentes(tela, nova) } }
       true
     }
 
-    AsyncFunction("vestido") { -> atual().chave }
+    // Um pedido de ajuda começou: nada de mexer no atalho até ele acabar.
+    AsyncFunction("segurar") { -> espera = null }
 
-    OnActivityEntersForeground {
-      appContext.currentActivity?.let { recentes(it, atual()) }
-    }
+    AsyncFunction("vestido") { -> atual().chave }
   }
 }
