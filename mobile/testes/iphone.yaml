@@ -2,8 +2,13 @@ appId: com.guardaela.app
 ---
 - extendedWaitUntil: { visible: "Como te chamam", timeout: 90000 }
 - takeScreenshot: saida/1_entrar
-- tapOn: { text: "Como te chamam", index: 1 }
-- inputText: "Ana Souza"
+- waitForAnimationToEnd
+- repeat:
+    while: { notVisible: "Ana Souza" }
+    times: 4
+    commands:
+      - tapOn: { text: "Como te chamam", index: 1 }
+      - inputText: "Ana Souza"
 - pressKey: Enter
 - tapOn: { text: "E-mail", index: 1 }
 - inputText: "ana@example.com"
@@ -19,8 +24,13 @@ appId: com.guardaela.app
 - tapOn: "Criar conta"
 - tapOn: { text: "Agora Não|Not Now", optional: true }
 - extendedWaitUntil: { visible: "Quem vai te ajudar", timeout: 30000 }
-- tapOn: { text: "Nome", index: 1 }
-- inputText: "Bia"
+- waitForAnimationToEnd
+- repeat:
+    while: { notVisible: "Bia" }
+    times: 4
+    commands:
+      - tapOn: { text: "Nome", index: 1 }
+      - inputText: "Bia"
 - pressKey: Enter
 - tapOn: { text: "Telefone com DDD", index: 1 }
 - inputText: "21999999999"
@@ -38,6 +48,7 @@ appId: com.guardaela.app
 - inputText: "SenhaSegura1"
 - pressKey: Enter
 - tapOn: "Guardar os PINs"
+- tapOn: { text: "Agora Não|Not Now", optional: true }
 - extendedWaitUntil: { visible: "Permissões", timeout: 15000 }
 - tapOn: "Permitir localização"
 - tapOn: { text: "Allow While Using App|Permitir Durante o Uso do App", optional: true }
