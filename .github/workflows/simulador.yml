@@ -11,8 +11,14 @@ concurrency:
 
 jobs:
   simulador:
-    runs-on: macos-26-intel  # os Macs arm64 do GitHub vivem com fila
-    env: { TESTE_LOCAL: "1" }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:  # os Macs arm64 do GitHub vivem com fila, então vale o que rodar primeiro
+          - { maquina: macos-26, arq: arm64 }
+          - { maquina: macos-26-intel, arq: x86_64 }
+    runs-on: ${{ matrix.maquina }}
+    env: { TESTE_LOCAL: "1", MAESTRO_DRIVER_STARTUP_TIMEOUT: "900000", MAESTRO_CLI_NO_ANALYTICS: "1" }
     defaults: { run: { working-directory: mobile } }
     steps:
       - uses: actions/checkout@v4
@@ -30,22 +36,31 @@ jobs:
           nohup uvicorn main:app --port 8000 --no-access-log > /tmp/servidor.txt 2>&1 &
           sleep 6; curl -sf localhost:8000/health
       - run: curl -fsSL https://get.maestro.mobile.dev | bash
+      - uses: actions/cache@v4
+        id: pronto
+        with:
+          path: /tmp/GuardaEla.app
+          key: "simulador-${{ matrix.arq }}-${{ hashFiles('mobile/src/**', 'mobile/app.config.ts', 'mobile/package-lock.json') }}"
       - run: npm ci
+        if: steps.pronto.outputs.cache-hit != 'true'
       - run: npx expo prebuild -p ios
+        if: steps.pronto.outputs.cache-hit != 'true'
       - name: Compilar para o simulador
+        if: steps.pronto.outputs.cache-hit != 'true'
         run: |
           ESQ=$(basename ios/*.xcworkspace .xcworkspace)
           xcodebuild -workspace "ios/$ESQ.xcworkspace" -scheme "$ESQ" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
-            ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
+            ONLY_ACTIVE_ARCH=YES ARCHS=${{ matrix.arq }} -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
+          cp -R /tmp/dd/Build/Products/Release-iphonesimulator/*.app /tmp/GuardaEla.app
       - name: Testar
         run: |
           xcrun simctl list devices available | grep iPhone
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
-          bash testes/iphone.sh $ID /tmp/dd/Build/Products/Release-iphonesimulator/*.app
+          bash testes/iphone.sh $ID /tmp/GuardaEla.app
       - if: always()
         run: mkdir -p saida; cp /tmp/servidor.txt saida/ || true; cp -r ~/.maestro/tests saida/maestro || true
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: simulador, path: mobile/saida }
+        with: { name: "simulador-${{ matrix.arq }}", path: mobile/saida }
