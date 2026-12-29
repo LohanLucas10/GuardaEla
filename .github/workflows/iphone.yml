@@ -15,6 +15,7 @@ jobs:
     runs-on: xcode-27
     strategy:
       fail-fast: false
+      max-parallel: 1  # poucas máquinas com Xcode 27 no plano gratuito
       matrix:
         include:
           - { nome: normal, disfarce: nenhum }

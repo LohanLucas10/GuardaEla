@@ -31,7 +31,7 @@ appId: com.guardaela.app
 - hideKeyboard
 - scrollUntilVisible: { element: "Guardar contato" }
 - tapOn: "Guardar contato"
-- extendedWaitUntil: { visible: "Por enquanto só recebe por e-mail", timeout: 15000 }
+- extendedWaitUntil: { visible: "Ainda não recebe avisos", timeout: 15000 }
 - tapOn: "Continuar"
 - tapOn: "PIN normal"
 - inputText: "1234"
