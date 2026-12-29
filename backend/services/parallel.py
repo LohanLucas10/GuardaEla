@@ -1,5 +1,8 @@
-"""Faz várias chamadas ao mesmo tempo. A nuvem troca isto, porque lá não há threads."""
+"""Fazer várias chamadas ao mesmo tempo e esperar. A nuvem troca os dois: lá não há threads,
+e o relógio para enquanto o código roda, então um time.sleep nunca acabaria."""
 from __future__ import annotations
+
+import time
 
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +18,7 @@ def _threads(work: Callable[[Job], Result], jobs: Sequence[Job]) -> list[Result]
 
 
 runner = _threads
+sleep = time.sleep
 
 
 def run_all(work: Callable[[Job], Result], jobs: Sequence[Job]) -> list[Result]:

@@ -16,6 +16,7 @@ from typing import Any
 import httpx
 
 from config import get_settings
+from services import parallel
 from services.location_analysis import EARTH_RADIUS_M
 
 logger = logging.getLogger("guardaela.routing")
@@ -107,7 +108,7 @@ def _from_photon(query: str, near: Coord | None) -> list[dict[str, object]] | No
 
 
 _fallback_lock = threading.Lock()
-_fallback_last = 0.0
+_fallback_last = -10.0
 
 
 def _from_nominatim(query: str, near: Coord | None) -> list[dict[str, object]] | None:
@@ -122,10 +123,13 @@ def _from_nominatim(query: str, near: Coord | None) -> list[dict[str, object]] |
     if near:
         lon, lat = round(near[0], 1), round(near[1], 1)
         params["viewbox"] = f"{lon - 0.4},{lat + 0.4},{lon + 0.4},{lat - 0.4}"
-    with _fallback_lock:  # uma por segundo, somando todo mundo
-        time.sleep(max(0.0, _fallback_last + 1.1 - time.monotonic()))
-        data = _get(f"{base}/search", params)
-        _fallback_last = time.monotonic()
+    with _fallback_lock:  # uma por segundo, somando todo mundo: cada busca reserva a sua vez
+        now = time.monotonic()
+        turn = max(now, _fallback_last + 1.1)
+        _fallback_last = turn
+    if turn > now:
+        parallel.sleep(turn - now)
+    data = _get(f"{base}/search", params)
     if data is None:
         return None
     found = []

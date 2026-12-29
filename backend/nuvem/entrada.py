@@ -28,6 +28,7 @@ from pyodide.ffi import run_sync  # noqa: E402
 from workers import DurableObject, Response, WorkerEntrypoint, asgi  # noqa: E402
 
 import banco  # noqa: E402  registra o dialeto antes de o database.py abrir a conexão
+import rede  # noqa: E402,F401  troca o caminho do httpx
 
 
 async def _aqui_mesmo(func: Any, *args: Any, **_: Any) -> Any:
@@ -97,6 +98,7 @@ class Servidor(DurableObject):
         media.store = banco.Audios()
         media.store.prepara()
         parallel.runner = _juntos
+        parallel.sleep = lambda s: run_sync(asyncio.sleep(s))
         banco.roda("CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT)")
         os.makedirs(s.media_root, exist_ok=True)
         init_db()

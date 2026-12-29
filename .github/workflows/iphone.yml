@@ -30,11 +30,10 @@ jobs:
       - run: npx expo prebuild -p ios
       - name: Compilar
         run: |
-          set -o pipefail
           ESQ=$(basename ios/*.xcworkspace .xcworkspace)
           xcodebuild -workspace "ios/$ESQ.xcworkspace" -scheme "$ESQ" -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee /tmp/xcode.txt | grep -E "error:|BUILD|warning: .*deprecated in iOS 27" | head -80
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
       - name: Empacotar
         run: |
           mkdir -p /tmp/ipa/Payload && cp -R /tmp/dd/Build/Products/Release-iphoneos/*.app /tmp/ipa/Payload/
@@ -69,11 +68,10 @@ jobs:
       - run: npx expo prebuild -p ios
       - name: Compilar para o simulador
         run: |
-          set -o pipefail
           ESQ=$(basename ios/*.xcworkspace .xcworkspace)
           xcodebuild -workspace "ios/$ESQ.xcworkspace" -scheme "$ESQ" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
-            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 2>&1 | tee /tmp/xcode.txt | grep -E "error:|BUILD" | head -80
+            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -quiet > /tmp/xcode.txt 2>&1 || { grep -E "error:" /tmp/xcode.txt | sort -u | head -40; exit 1; }
       - name: Testar
         run: |
           xcrun simctl list devices available | grep iPhone
